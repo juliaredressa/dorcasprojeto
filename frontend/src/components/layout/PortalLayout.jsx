@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   FileText,
+  UserPlus,
   Gift,
   HandHeart,
   Heart,
@@ -24,7 +25,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import '../pages/home/Home.css';
 import { API_BASE } from '../../api';
-import { isAssistenteSocial } from '../../accessControl';
+import { hasFullAccess, isAssistenteSocial } from '../../accessControl';
 import './management.css';
 import './account.css';
 import './sidebar.css';
@@ -41,6 +42,7 @@ const navigationItems = [
   { key: 'triagem', label: 'Triagens sociais', href: '/triagem', icon: ClipboardCheck },
   { key: 'eventos', label: 'Eventos', href: '/eventos', icon: CalendarDays },
   { key: 'relatorios', label: 'Relatórios', href: '/relatorios', icon: FileText },
+  { key: 'solicitacoes', label: 'Solicitações de acesso', href: '/solicitacoes-cadastro', icon: UserPlus, adminOnly: true },
 ];
 
 function PortalLayout({ active, children, contentClassName = '' }) {
@@ -61,6 +63,8 @@ function PortalLayout({ active, children, contentClassName = '' }) {
   const [savingPassword, setSavingPassword] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [pendingRequests, setPendingRequests] = useState(null);
+  const [requestsError, setRequestsError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -81,6 +85,27 @@ function PortalLayout({ active, children, contentClassName = '' }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!hasFullAccess(user)) return undefined;
+    let active = true;
+    async function checkRequests() {
+      try {
+        const response = await fetch(`${API_BASE}/solicitacoes-cadastro/contagem`, { credentials: 'include' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.mensagem || 'Não foi possível verificar solicitações.');
+        if (active) {
+          setPendingRequests(data.total);
+          setRequestsError('');
+        }
+      } catch (error) {
+        if (active) setRequestsError(error.message);
+      }
+    }
+    checkRequests();
+    const timer = window.setInterval(checkRequests, 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [user]);
 
   useEffect(() => {
     if (!accountMenuOpen) return undefined;
@@ -190,6 +215,7 @@ function PortalLayout({ active, children, contentClassName = '' }) {
             </div>
             <nav className="portal-sidebar-nav">
               {navigationItems
+                .filter(({ adminOnly }) => !adminOnly || hasFullAccess(user))
                 .filter(({ href }) => !isAssistenteSocial(user) || ['/', '/gestante', '/triagem', '/kits', '/fila-prioridade', '/eventos', '/relatorios'].includes(href))
                 .map(({ key, label, href, icon: Icon }) => (
                   <Link
@@ -200,7 +226,7 @@ function PortalLayout({ active, children, contentClassName = '' }) {
                     to={href}
                   >
                     <Icon aria-hidden="true" size={18} strokeWidth={1.9} />
-                    <span>{label}</span>
+                    <span>{label}{key === 'solicitacoes' && pendingRequests > 0 ? ` (${pendingRequests})` : ''}</span>
                   </Link>
                 ))}
             </nav>
@@ -256,6 +282,11 @@ function PortalLayout({ active, children, contentClassName = '' }) {
               </button>
               {accountMenuOpen && (
                 <div className="account-menu-panel" role="menu">
+                  {hasFullAccess(user) && (
+                    <Link role="menuitem" to="/solicitacoes-cadastro" onClick={() => setAccountMenuOpen(false)}>
+                      <UserPlus size={16} /> Solicitações{pendingRequests > 0 ? ` (${pendingRequests})` : ''}
+                    </Link>
+                  )}
                   <button
                     onClick={() => {
                       setAccountMenuOpen(false);
@@ -279,6 +310,7 @@ function PortalLayout({ active, children, contentClassName = '' }) {
             <span className="home-topbar-note"><span aria-hidden="true" /> Projeto Dorcas</span>
           )}
           {accountError && <span className="account-error" role="alert">{accountError}</span>}
+          {requestsError && <span className="account-error" role="alert">{requestsError}</span>}
         </div>
       </header>
 

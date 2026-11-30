@@ -47,6 +47,7 @@ before(async () => {
     db = await mysql.createConnection({ ...config, database });
     await db.query(fs.readFileSync(path.join(root, 'backend/eventos-schema.sql'), 'utf8'));
     await db.query('ALTER TABLE usuario ADD COLUMN is_admin TINYINT(1) NOT NULL DEFAULT 0');
+    await db.query(fs.readFileSync(path.join(root, 'backend/registration-schema.sql'), 'utf8'));
     await db.query("INSERT INTO pessoa (nome,cpf) VALUES ('Responsavel teste','00000000001'),('Gestante teste','00000000002')");
     await db.query("INSERT INTO funcionario VALUES (1,'Administrador','TESTE','2026-10-14')");
     await db.query("INSERT INTO gestante (id_pessoa,dpp,grau_vulnerabilidade,data_cadastro,situacao) VALUES (2,'2026-12-01',1,'2026-10-14','ATIVA')");

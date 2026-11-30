@@ -27,12 +27,12 @@ function Access() {
   const [user, setUser] = useState(null);
   const [form, setForm] = useState({ login: '', senha: '' });
   const [registration, setRegistration] = useState({
-    id_funcionario: '',
+    nome: '',
+    cpf: '',
+    email: '',
+    telefone: '',
     login: '',
-    senha: '',
-    confirmarSenha: '',
   });
-  const [availableEmployees, setAvailableEmployees] = useState([]);
   const [registering, setRegistering] = useState(false);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
   const [recovery, setRecovery] = useState({ login: '', email: '' });
@@ -83,43 +83,25 @@ function Access() {
     }
   }
 
-  async function startRegistration() {
+  function startRegistration() {
     setError('');
     setMessage('');
-    setSaving(true);
-    try {
-      const employees = await request('/colaboradores-disponiveis');
-      setAvailableEmployees(employees);
-      setRegistering(true);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setSaving(false);
-    }
+    setRegistering(true);
   }
 
   async function register(event) {
     event.preventDefault();
     setError('');
     setMessage('');
-    if (registration.senha !== registration.confirmarSenha) {
-      setError('A confirmação da senha não confere.');
-      return;
-    }
-
     setSaving(true);
     try {
       const data = await request('/cadastro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id_funcionario: Number(registration.id_funcionario),
-          login: registration.login,
-          senha: registration.senha,
-        }),
+        body: JSON.stringify(registration),
       });
       setForm({ login: registration.login, senha: '' });
-      setRegistration({ id_funcionario: '', login: '', senha: '', confirmarSenha: '' });
+      setRegistration({ nome: '', cpf: '', email: '', telefone: '', login: '' });
       setRegistering(false);
       setMessage(data.mensagem);
     } catch (requestError) {
@@ -211,26 +193,30 @@ function Access() {
           <div className="management-panel-heading">
             <div className="management-panel-title">
               <span className="management-panel-icon"><UserPlus size={20} /></span>
-              <div><h2>Criar conta de acesso</h2><p>Associe a conta a um colaborador cadastrado.</p></div>
+              <div><h2>Solicitar acesso</h2><p>Envie seus dados para análise. Se aprovado, você receberá um link para criar sua senha.</p></div>
             </div>
           </div>
           <form className="access-form" onSubmit={register}>
             <div className="management-form-grid access-form-grid access-form-grid--registration">
-              <label className="management-field" htmlFor="account-employee">
-                Colaborador
-                <select
-                  id="account-employee"
-                  required
-                  value={registration.id_funcionario}
-                  onChange={(event) => setRegistration((current) => ({ ...current, id_funcionario: event.target.value }))}
-                >
-                  <option value="">Selecione um colaborador</option>
-                  {availableEmployees.map((employee) => (
-                    <option key={employee.id_pessoa} value={employee.id_pessoa}>
-                      {employee.nome} — {employee.matricula}
-                    </option>
-                  ))}
-                </select>
+              <label className="management-field" htmlFor="registration-name">
+                Nome completo
+                <input id="registration-name" autoComplete="name" maxLength="150" required
+                  value={registration.nome} onChange={(event) => setRegistration((current) => ({ ...current, nome: event.target.value }))} />
+              </label>
+              <label className="management-field" htmlFor="registration-cpf">
+                CPF
+                <input id="registration-cpf" inputMode="numeric" maxLength="14" required
+                  value={registration.cpf} onChange={(event) => setRegistration((current) => ({ ...current, cpf: event.target.value }))} />
+              </label>
+              <label className="management-field" htmlFor="registration-email">
+                E-mail
+                <input id="registration-email" type="email" autoComplete="email" maxLength="150" required
+                  value={registration.email} onChange={(event) => setRegistration((current) => ({ ...current, email: event.target.value }))} />
+              </label>
+              <label className="management-field" htmlFor="registration-phone">
+                Telefone (opcional)
+                <input id="registration-phone" type="tel" autoComplete="tel" maxLength="20"
+                  value={registration.telefone} onChange={(event) => setRegistration((current) => ({ ...current, telefone: event.target.value }))} />
               </label>
               <label className="management-field" htmlFor="new-account-login">
                 Login
@@ -243,40 +229,10 @@ function Access() {
                   onChange={(event) => setRegistration((current) => ({ ...current, login: event.target.value }))}
                 />
               </label>
-              <div className="access-password-fields">
-                <label className="management-field" htmlFor="new-account-password">
-                  Senha
-                  <input
-                    id="new-account-password"
-                    autoComplete="new-password"
-                    minLength="6"
-                    required
-                    type="password"
-                    value={registration.senha}
-                    onChange={(event) => setRegistration((current) => ({ ...current, senha: event.target.value }))}
-                  />
-                  <span className="access-field-hint">Mínimo de 6 caracteres.</span>
-                </label>
-                <label className="management-field" htmlFor="confirm-account-password">
-                  Confirmar senha
-                  <input
-                    id="confirm-account-password"
-                    autoComplete="new-password"
-                    minLength="6"
-                    required
-                    type="password"
-                    value={registration.confirmarSenha}
-                    onChange={(event) => setRegistration((current) => ({ ...current, confirmarSenha: event.target.value }))}
-                  />
-                </label>
-              </div>
             </div>
-            {availableEmployees.length === 0 && (
-              <p className="management-empty">Não há colaboradores disponíveis para criar uma conta.</p>
-            )}
             <div className="management-actions">
-              <button className="management-button management-button--primary" disabled={saving || availableEmployees.length === 0} type="submit">
-                {saving ? 'Criando...' : 'Criar conta'}
+              <button className="management-button management-button--primary" disabled={saving} type="submit">
+                {saving ? 'Enviando...' : 'Enviar solicitação'}
               </button>
               <button className="management-button management-button--secondary" disabled={saving} onClick={showLogin} type="button">
                 Voltar ao login
@@ -306,7 +262,7 @@ function Access() {
             <div className="management-actions">
               <button className="management-button management-button--primary" disabled={saving} type="submit">{saving ? 'Entrando...' : 'Entrar'}</button>
               <button className="management-button management-button--secondary" disabled={saving} onClick={startRegistration} type="button">
-                Criar conta
+                Solicitar acesso
               </button>
             </div>
           </form>

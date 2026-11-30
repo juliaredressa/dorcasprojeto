@@ -2,8 +2,10 @@ const express = require("express");
 const cors = require("cors");
 const session = require("express-session");
 const swaggerUi = require("swagger-ui-express");
+const { resolve } = require("node:path");
 
-require("dotenv").config();
+require("dotenv").config({ path: resolve(__dirname, "../.env.local"), quiet: true });
+require("dotenv").config({ path: resolve(__dirname, "../.env") });
 
 const swaggerDocument = require("./swagger");
 
@@ -22,6 +24,9 @@ const requireRoleAccess = require("./middleware/roleAccess");
 const eventosRoutes = require("./routes/eventosRoutes");
 const relatoriosRoutes = require("./routes/relatoriosRoutes");
 const { requireAuthentication } = require("./middleware/sessionAuthentication");
+const { requireAdmin } = require("./controllers/registrationController");
+const registrationRoutes = require("./routes/registrationRoutes");
+const { startRegistrationNotifications } = require("./services/registrationNotifications");
 
 const app = express();
 
@@ -81,6 +86,7 @@ app.use("/api/estoque", requireAuthentication, requireRoleAccess, estoqueRoutes)
 app.use("/api/fila-prioridade", requireAuthentication, requireRoleAccess, filaPrioridadeRoutes);
 app.use("/api/eventos", requireAuthentication, requireRoleAccess, eventosRoutes);
 app.use("/api/relatorios", requireAuthentication, requireRoleAccess, relatoriosRoutes);
+app.use("/api/solicitacoes-cadastro", requireAuthentication, requireAdmin, registrationRoutes);
 
 app.get("/", (req, res) => {
     res.json({
@@ -97,4 +103,5 @@ const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);
+    startRegistrationNotifications();
 });

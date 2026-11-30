@@ -20,6 +20,9 @@ export function hasFullAccess(user) {
 }
 
 export function canAccessPath(user, pathname) {
+  if (pathname === '/solicitacoes-cadastro' || pathname.startsWith('/solicitacoes-cadastro/')) {
+    return hasFullAccess(user);
+  }
   if (hasFullAccess(user) || normalize(user?.cargo) !== 'assistente social') {
     return true;
   }

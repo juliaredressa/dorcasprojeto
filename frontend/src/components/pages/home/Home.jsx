@@ -12,10 +12,11 @@ import {
   PackageOpen,
   Sparkles,
   UsersRound,
+  UserPlus,
 } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
 import PortalLayout from '../../layout/PortalLayout';
-import { isAssistenteSocial } from '../../../accessControl';
+import { hasFullAccess, isAssistenteSocial } from '../../../accessControl';
 import './Home.css';
 
 const areas = [
@@ -109,13 +110,23 @@ const areas = [
     className: 'home-access-card--relatorios',
     action: 'Emitir relatórios',
   },
+  {
+    title: 'Solicitações de acesso',
+    description: 'Analise solicitações de cadastro e acompanhe o envio das respostas.',
+    eyebrow: 'ADMINISTRAÇÃO',
+    href: '/solicitacoes-cadastro',
+    icon: UserPlus,
+    className: 'home-access-card--solicitacoes',
+    action: 'Analisar solicitações',
+    adminOnly: true,
+  },
 ];
 
 function Home() {
   const { user } = useOutletContext();
-  const visibleAreas = isAssistenteSocial(user)
-    ? areas.filter(({ href }) => ['/gestante', '/triagem', '/kits', '/fila-prioridade', '/eventos', '/relatorios'].includes(href))
-    : areas;
+  const visibleAreas = areas
+    .filter(({ adminOnly }) => !adminOnly || hasFullAccess(user))
+    .filter(({ href }) => !isAssistenteSocial(user) || ['/gestante', '/triagem', '/kits', '/fila-prioridade', '/eventos', '/relatorios'].includes(href));
 
   return (
     <PortalLayout active="home">

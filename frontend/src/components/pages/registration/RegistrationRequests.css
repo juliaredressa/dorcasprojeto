@@ -1,0 +1,42 @@
+.registration-request {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--home-border);
+  border-radius: 6px;
+}
+
+.registration-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.registration-details dt {
+  color: var(--home-muted);
+  font-weight: 700;
+}
+
+.registration-details dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.registration-email-status,
+.registration-approval p {
+  color: var(--home-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.registration-approval {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--home-border);
+}
+
+.registration-approval h3 {
+  margin: 0;
+  font-size: 15px;
+}

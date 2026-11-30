@@ -13,3 +13,11 @@ inicia a API em uma porta temporária e remove o banco ao terminar. Não utiliza
 
 Cobre catálogo zerado, estorno, exclusão com vínculos, edição concorrente com entradas,
 itens repetidos, rollback em falha de histórico e saídas simultâneas.
+
+## Cadastro e recuperação de acesso
+
+Execute `node --test test/registration.integration.test.js test/passwordRecovery.integration.test.js`
+na pasta `backend`. Os testes criam e removem bancos isolados e usam as variáveis
+`TEST_DB_*` quando fornecidas, ou a configuração local do backend. O envio ao Resend é
+simulado; nenhuma mensagem real é enviada. São verificados aprovação concorrente,
+permissões, vínculo, ativação, expiração, rejeição e tentativas após falha.

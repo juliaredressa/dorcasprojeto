@@ -1,0 +1,32 @@
+CREATE TABLE IF NOT EXISTS solicitacao_cadastro (
+    id_solicitacao INT NOT NULL AUTO_INCREMENT,
+    nome VARCHAR(150) NOT NULL,
+    cpf VARCHAR(11) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    telefone VARCHAR(20),
+    login VARCHAR(100) NOT NULL,
+    login_reservado VARCHAR(100),
+    cpf_reservado VARCHAR(11),
+    status ENUM('PENDENTE', 'APROVADO', 'REJEITADO', 'ATIVADO') NOT NULL DEFAULT 'PENDENTE',
+    id_funcionario INT,
+    id_admin INT,
+    criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    decidida_em DATETIME,
+    ativacao_nonce CHAR(64) CHARACTER SET ascii COLLATE ascii_bin,
+    ativacao_expira DATETIME,
+    email_status ENUM('PENDENTE', 'ENVIANDO', 'ENVIADO', 'FALHA'),
+    email_versao INT NOT NULL DEFAULT 0,
+    email_tentativas INT NOT NULL DEFAULT 0,
+    email_proxima_tentativa DATETIME,
+    email_lock_ate DATETIME,
+    email_erro VARCHAR(255),
+    PRIMARY KEY (id_solicitacao),
+    UNIQUE KEY uk_solicitacao_login_ativo (login_reservado),
+    UNIQUE KEY uk_solicitacao_cpf_ativo (cpf_reservado),
+    KEY idx_solicitacao_status (status, criada_em),
+    KEY idx_solicitacao_email (email_status, email_proxima_tentativa),
+    CONSTRAINT fk_solicitacao_funcionario FOREIGN KEY (id_funcionario)
+        REFERENCES funcionario(id_pessoa) ON DELETE SET NULL,
+    CONSTRAINT fk_solicitacao_admin FOREIGN KEY (id_admin)
+        REFERENCES usuario(id_usuario) ON DELETE SET NULL
+) ENGINE=InnoDB;

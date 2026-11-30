@@ -796,38 +796,81 @@ Object.assign(module.exports.paths, {
       }
     }
   },
-  '/api/login/colaboradores-disponiveis': {
-    get: {
-      tags: ['Autenticação'],
-      summary: 'Lista colaboradores que ainda não possuem conta',
-      responses: {
-        200: jsonResponse('Colaboradores disponíveis.', {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              id_pessoa: { type: 'integer' },
-              nome: { type: 'string' },
-              matricula: { type: 'string' }
-            }
-          }
-        }),
-        500: responseRef('ErroServidor')
-      }
-    }
-  },
   '/api/login/cadastro': {
     post: {
       tags: ['Autenticação'],
-      summary: 'Cria uma conta de acesso para um colaborador',
+      summary: 'Envia uma solicitação de acesso para análise administrativa',
       requestBody: requestBodyRef('CadastroUsuario'),
       responses: {
-        201: jsonResponse('Conta criada.', schemaRef('CadastroUsuarioResultado')),
+        201: jsonResponse('Solicitação recebida.', schemaRef('Resultado')),
         400: responseRef('ErroRequisicao'),
-        404: responseRef('NaoEncontrado'),
         409: responseRef('Conflito'),
-        500: responseRef('ErroServidor')
+        429: { description: 'Limite de tentativas atingido.' },
+        500: responseRef('ErroServidor'),
+        503: { description: 'Cadastro indisponível.' }
       }
+    }
+  },
+  '/api/login/ativar-conta': {
+    post: {
+      tags: ['Autenticação'],
+      summary: 'Ativa a conta aprovada pelo link enviado por e-mail',
+      requestBody: { required: true, content: { 'application/json': { schema: {
+        type: 'object', required: ['id', 'token', 'senha'],
+        properties: { id: { type: 'integer' }, token: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+          senha: { type: 'string', format: 'password', minLength: 8, description: 'Máximo de 72 bytes UTF-8.' } }
+      } } } },
+      responses: {
+        200: jsonResponse('Conta ativada.', schemaRef('Resultado')),
+        400: responseRef('ErroRequisicao'), 409: responseRef('Conflito'),
+        429: { description: 'Limite de tentativas atingido.' },
+        500: responseRef('ErroServidor'), 503: { description: 'Ativação indisponível.' }
+      }
+    }
+  },
+  '/api/solicitacoes-cadastro': {
+    get: {
+      tags: ['Autenticação'], summary: 'Lista solicitações de acesso (administradores)',
+      security: [{ cookieSession: [] }],
+      responses: { 200: { description: 'Solicitações recebidas.' }, 401: responseRef('NaoAutorizado'), 403: { description: 'Apenas administradores.' } }
+    }
+  },
+  '/api/solicitacoes-cadastro/contagem': {
+    get: {
+      tags: ['Autenticação'], summary: 'Conta solicitações pendentes (administradores)',
+      security: [{ cookieSession: [] }],
+      responses: { 200: { description: 'Quantidade de solicitações pendentes.' }, 401: responseRef('NaoAutorizado'), 403: { description: 'Apenas administradores.' } }
+    }
+  },
+  '/api/solicitacoes-cadastro/colaboradores': {
+    get: {
+      tags: ['Autenticação'], summary: 'Lista colaboradores sem conta para vinculação (administradores)',
+      security: [{ cookieSession: [] }],
+      responses: { 200: { description: 'Colaboradores disponíveis.' }, 401: responseRef('NaoAutorizado'), 403: { description: 'Apenas administradores.' } }
+    }
+  },
+  '/api/solicitacoes-cadastro/{id}/decisao': {
+    post: {
+      tags: ['Autenticação'], summary: 'Aprova ou rejeita uma solicitação (administradores)',
+      security: [{ cookieSession: [] }],
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+      requestBody: { required: true, content: { 'application/json': { schema: {
+        type: 'object', required: ['decisao'],
+        properties: { decisao: { type: 'string', enum: ['aprovar', 'rejeitar'] },
+          vinculo: { type: 'string', enum: ['novo', 'existente'] }, id_funcionario: { type: 'integer' },
+          cargo: { type: 'string' }, matricula: { type: 'string' }, data_admissao: { type: 'string', format: 'date' } }
+      } } } },
+      responses: { 200: jsonResponse('Decisão registrada.', schemaRef('Resultado')), 400: responseRef('ErroRequisicao'),
+        401: responseRef('NaoAutorizado'), 403: { description: 'Apenas administradores.' }, 409: responseRef('Conflito') }
+    }
+  },
+  '/api/solicitacoes-cadastro/{id}/reenviar': {
+    post: {
+      tags: ['Autenticação'], summary: 'Reagenda a notificação da decisão (administradores)',
+      security: [{ cookieSession: [] }],
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+      responses: { 200: jsonResponse('Notificação agendada.', schemaRef('Resultado')),
+        401: responseRef('NaoAutorizado'), 403: { description: 'Apenas administradores.' }, 409: responseRef('Conflito') }
     }
   },
   '/api/login/recuperar-senha': {
@@ -1272,19 +1315,13 @@ Object.assign(module.exports.components.schemas, {
   },
   CadastroUsuario: {
     type: 'object',
-    required: ['id_funcionario', 'login', 'senha'],
+    required: ['nome', 'cpf', 'email', 'login'],
     properties: {
-      id_funcionario: { type: 'integer', example: 6 },
-      login: { type: 'string', maxLength: 100, example: 'janaina' },
-      senha: { type: 'string', format: 'password', minLength: 6 }
-    }
-  },
-  CadastroUsuarioResultado: {
-    type: 'object',
-    properties: {
-      id_usuario: { type: 'integer' },
-      login: { type: 'string' },
-      mensagem: { type: 'string' }
+      nome: { type: 'string', maxLength: 150 },
+      cpf: { type: 'string', description: '11 dígitos, com ou sem pontuação.' },
+      email: { type: 'string', format: 'email', maxLength: 150 },
+      telefone: { type: 'string', maxLength: 20 },
+      login: { type: 'string', maxLength: 100 }
     }
   },
   UsuarioSessao: {

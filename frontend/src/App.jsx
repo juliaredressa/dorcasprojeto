@@ -8,6 +8,7 @@ import Eventos from './components/pages/events/Eventos';
 import Relatorios from './components/pages/reports/Relatorios';
 import Access from './components/pages/auth/Access';
 import ResetPassword from './components/pages/auth/ResetPassword';
+import RegistrationRequests from './components/pages/registration/RegistrationRequests';
 import { API_BASE } from './api';
 import { canAccessPath } from './accessControl';
 
@@ -99,6 +100,7 @@ function App() {
       <Routes>
         <Route path="/acesso" element={<Access />} />
         <Route path="/redefinir-senha" element={<ResetPassword />} />
+        <Route path="/ativar-conta" element={<ResetPassword activation />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/gestante" element={<Pregnants />} />
           <Route path="/produtos" element={<Products />} />
@@ -110,6 +112,7 @@ function App() {
           <Route path="/triagem" element={<ModulePage module="triagem" />} />
           <Route path="/eventos" element={<Eventos />} />
           <Route path="/relatorios" element={<Relatorios />} />
+          <Route path="/solicitacoes-cadastro" element={<RegistrationRequests />} />
           <Route path="/" element={<Home />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

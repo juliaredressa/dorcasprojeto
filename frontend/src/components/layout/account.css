@@ -121,7 +121,8 @@
   box-shadow: 0 12px 30px rgba(64, 35, 52, 0.15);
 }
 
-.account-menu-panel button {
+.account-menu-panel button,
+.account-menu-panel a {
   min-height: 40px;
   display: flex;
   align-items: center;
@@ -134,9 +135,11 @@
   cursor: pointer;
   font: 600 12px 'DM Sans', 'Trebuchet MS', sans-serif;
   text-align: left;
+  text-decoration: none;
 }
 
-.account-menu-panel button:hover:not(:disabled) {
+.account-menu-panel button:hover:not(:disabled),
+.account-menu-panel a:hover {
   color: var(--home-pink-dark);
   background: #fff0f4;
 }

@@ -1,7 +1,9 @@
-const { createHash, createHmac, randomBytes } = require("node:crypto");
+const { createHash, randomBytes } = require("node:crypto");
 const bcrypt = require("bcrypt");
 const pool = require("../databasePool");
 const { passwordFingerprint } = require("../middleware/sessionAuthentication");
+const { getEmailConfig, getFrontendOrigin, sendEmail } = require("../services/emailService");
+const { limit } = require("../services/recoveryRateLimit");
 
 const genericMessage = "Se os dados corresponderem a uma conta, a solicitação será processada. Verifique seu e-mail e a caixa de spam; se não receber o link, procure o administrador.";
 const invalidLinkMessage = "O link é inválido ou expirou. Solicite uma nova recuperação.";
@@ -15,51 +17,21 @@ function normalizedEmail(value) {
 }
 
 function recoveryConfig() {
-    const { RESEND_API_KEY, RECOVERY_EMAIL_FROM, FRONTEND_URL, SESSION_SECRET } = process.env;
-    if (!RESEND_API_KEY || !RECOVERY_EMAIL_FROM || !FRONTEND_URL || !SESSION_SECRET || SESSION_SECRET.length < 32) {
+    const { SESSION_SECRET } = process.env;
+    if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
         throw new Error("Configuração de recuperação de senha incompleta.");
     }
-    const frontend = new URL(FRONTEND_URL);
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(frontend.hostname);
-    if ((frontend.protocol !== "https:" && !(local && frontend.protocol === "http:")) ||
-        frontend.username || frontend.password || frontend.pathname !== "/" || frontend.search || frontend.hash) {
-        throw new Error("FRONTEND_URL deve ser uma origem HTTPS ou um endereço HTTP local.");
-    }
-    return { apiKey: RESEND_API_KEY, from: RECOVERY_EMAIL_FROM, frontend: frontend.origin };
-}
-
-async function limit(key, maximum) {
-    const rateKey = createHmac("sha256", process.env.SESSION_SECRET).update(key).digest("hex");
-    await pool.query("DELETE FROM password_reset_rate_limit WHERE expires_at < NOW() - INTERVAL 1 DAY LIMIT 50");
-    await pool.query(
-        `INSERT INTO password_reset_rate_limit (rate_key, attempts, expires_at)
-         VALUES (?, 1, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
-         ON DUPLICATE KEY UPDATE
-             attempts = IF(expires_at <= NOW(), 1, attempts + 1),
-             expires_at = IF(expires_at <= NOW(), DATE_ADD(NOW(), INTERVAL 15 MINUTE), expires_at)`,
-        [rateKey]
-    );
-    const [rows] = await pool.query("SELECT attempts FROM password_reset_rate_limit WHERE rate_key = ?", [rateKey]);
-    return rows[0].attempts <= maximum;
+    getEmailConfig();
+    return { frontend: getFrontendOrigin() };
 }
 
 async function sendRecoveryEmail(config, email, token) {
     const link = `${config.frontend}/redefinir-senha#${token}`;
-    const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${config.apiKey}`,
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            from: config.from,
-            to: [email],
-            subject: "Recuperação de senha - Projeto Dorcas",
-            text: `Para redefinir sua senha, acesse o link abaixo. Ele é válido por 30 minutos e pode ser usado uma vez.\n\n${link}\n\nSe você não solicitou a recuperação, ignore este e-mail.`
-        }),
-        signal: AbortSignal.timeout(10000)
+    await sendEmail({
+        to: email,
+        subject: "Recuperação de senha - Projeto Dorcas",
+        text: `Para redefinir sua senha, acesse o link abaixo. Ele é válido por 30 minutos e pode ser usado uma vez.\n\n${link}\n\nSe você não solicitou a recuperação, ignore este e-mail.`
     });
-    if (!response.ok) throw new Error(`O serviço de e-mail retornou HTTP ${response.status}.`);
 }
 
 const solicitarRecuperacao = async (req, res) => {

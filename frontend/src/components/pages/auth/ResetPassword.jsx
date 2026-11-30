@@ -5,7 +5,7 @@ import PortalLayout from '../../layout/PortalLayout';
 import { API_BASE } from '../../../api';
 import './Access.css';
 
-function ResetPassword() {
+function ResetPassword({ activation = false }) {
   const [token, setToken] = useState(() => window.location.hash.slice(1));
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -30,10 +30,13 @@ function ResetPassword() {
     }
     setSaving(true);
     try {
-      const response = await fetch(`${API_BASE}/login/redefinir-senha`, {
+      const [id, activationToken] = token.split('.');
+      const response = await fetch(`${API_BASE}/login/${activation ? 'ativar-conta' : 'redefinir-senha'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, senha: password }),
+        body: JSON.stringify(activation
+          ? { id, token: activationToken, senha: password }
+          : { token, senha: password }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.mensagem || 'Não foi possível redefinir a senha.');
@@ -52,19 +55,21 @@ function ResetPassword() {
     <PortalLayout active="acesso" contentClassName="management-content access-content">
       <section className="management-heading">
         <p className="home-eyebrow">ACESSO AO SISTEMA</p>
-        <h1>Redefinir senha</h1>
+        <h1>{activation ? 'Ativar conta' : 'Redefinir senha'}</h1>
       </section>
       <section className="management-panel">
         <div className="management-panel-heading">
           <div className="management-panel-title">
             <span className="management-panel-icon"><KeyRound size={20} /></span>
-            <div><h2>Nova senha</h2><p>O link recebido por e-mail é válido por 30 minutos e pode ser usado uma vez.</p></div>
+            <div><h2>Nova senha</h2><p>O link recebido por e-mail é válido por {activation ? '48 horas' : '30 minutos'} e pode ser usado uma vez.</p></div>
           </div>
         </div>
         {message ? (
           <p className="management-notice management-notice--success" role="status">{message}</p>
-        ) : !/^[a-f0-9]{64}$/.test(token) ? (
-          <p className="management-notice management-notice--error" role="alert">O link é inválido. Solicite uma nova recuperação.</p>
+        ) : !(activation ? /^\d+\.[a-f0-9]{64}$/.test(token) : /^[a-f0-9]{64}$/.test(token)) ? (
+          <p className="management-notice management-notice--error" role="alert">
+            {activation ? 'O link é inválido. Procure um administrador.' : 'O link é inválido. Solicite uma nova recuperação.'}
+          </p>
         ) : (
           <form className="access-form" onSubmit={reset}>
             <div className="management-form-grid access-form-grid">
@@ -83,7 +88,7 @@ function ResetPassword() {
             {error && <p className="management-notice management-notice--error" role="alert">{error}</p>}
             <div className="management-actions">
               <button className="management-button management-button--primary" disabled={saving} type="submit">
-                {saving ? 'Salvando...' : 'Redefinir senha'}
+                {saving ? 'Salvando...' : activation ? 'Ativar conta' : 'Redefinir senha'}
               </button>
             </div>
           </form>
