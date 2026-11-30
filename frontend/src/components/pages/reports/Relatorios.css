@@ -1,0 +1,44 @@
+.reports-summary,
+.reports-pagination-note {
+  color: var(--home-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.reports-pagination-note {
+  align-self: center;
+}
+
+@media print {
+  .reports-content .reports-controls,
+  .home-page:has(.reports-content) .home-topbar,
+  .home-page:has(.reports-content) .portal-sidebar,
+  .home-page:has(.reports-content) .sidebar-backdrop,
+  .home-page:has(.reports-content) .home-footer {
+    display: none !important;
+  }
+
+  .home-page:has(.reports-content),
+  .home-page:has(.reports-content) .reports-content {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: white;
+  }
+
+  .reports-result {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .reports-result .management-table-wrap {
+    overflow: visible;
+  }
+
+  .reports-result .management-table td {
+    white-space: normal;
+  }
+}

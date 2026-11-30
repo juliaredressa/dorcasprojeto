@@ -4,6 +4,7 @@ const assistenteSocialRoutes = [
   '/kits',
   '/fila-prioridade',
   '/eventos',
+  '/relatorios',
 ];
 
 function normalize(value) {

@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   ClipboardCheck,
   CalendarDays,
+  FileText,
   Gift,
   HandHeart,
   Heart,
@@ -99,12 +100,21 @@ const areas = [
     className: 'home-access-card--triagem',
     action: 'Acessar triagens',
   },
+  {
+    title: 'Relatórios',
+    description: 'Consulte relatórios de partos próximos, estoque e histórico de doações.',
+    eyebrow: 'INFORMAÇÕES E ACOMPANHAMENTO',
+    href: '/relatorios',
+    icon: FileText,
+    className: 'home-access-card--relatorios',
+    action: 'Emitir relatórios',
+  },
 ];
 
 function Home() {
   const { user } = useOutletContext();
   const visibleAreas = isAssistenteSocial(user)
-    ? areas.filter(({ href }) => ['/gestante', '/triagem', '/kits', '/fila-prioridade', '/eventos'].includes(href))
+    ? areas.filter(({ href }) => ['/gestante', '/triagem', '/kits', '/fila-prioridade', '/eventos', '/relatorios'].includes(href))
     : areas;
 
   return (
@@ -156,7 +166,7 @@ function Home() {
                 <ArrowUpRight className="home-card-open" size={20} aria-hidden="true" />
                 <span className="home-card-eyebrow">{eyebrow}</span>
                 <h3>{title}</h3>
-                <p>{description}</p>
+                <p>{isAssistenteSocial(user) && href === '/relatorios' ? 'Consulte o relatório de partos próximos.' : description}</p>
                 <span className="home-card-action">{action}<ArrowRight size={16} /></span>
               </Link>
             ))}

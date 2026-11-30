@@ -21,7 +21,11 @@ Depois, reinicie o backend e entre novamente na conta para atualizar a sessão. 
 
 ## Acesso da Assistente Social
 
-Contas cujo cargo seja **Assistente social** podem acessar somente Gestantes, Triagem Social, montagem de Kits maternidade e Fila de prioridade. A lista inicial e as rotas do frontend são filtradas por perfil, e o backend também bloqueia chamadas às demais APIs. A consulta de itens disponíveis no estoque é permitida somente para montar kits. Contas administradoras mantêm acesso a todas as áreas.
+Contas cujo cargo seja **Assistente social** podem acessar Gestantes, Triagem Social, montagem de Kits maternidade, Fila de prioridade, Eventos e o relatório de partos próximos. A lista inicial e as rotas do frontend são filtradas por perfil, e o backend também bloqueia chamadas às demais APIs. A consulta de itens disponíveis no estoque é permitida somente para montar kits. Contas administradoras mantêm acesso a todas as áreas.
+
+## Relatórios
+
+Na área **Relatórios**, selecione partos próximos, estoque ou histórico de doações e clique em **Emitir relatório**. É possível definir o período de partos (0 a 365 dias) e filtrar as doações por data. O histórico é paginado; a impressão contém apenas a página exibida. Assistentes Sociais têm acesso somente ao relatório de partos próximos.
 
 ## Eventos
 

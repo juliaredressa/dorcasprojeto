@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ChevronDown,
   ClipboardCheck,
+  FileText,
   Gift,
   HandHeart,
   Heart,
@@ -39,6 +40,7 @@ const navigationItems = [
   { key: 'kits', label: 'Kits maternidade', href: '/kits', icon: Gift },
   { key: 'triagem', label: 'Triagens sociais', href: '/triagem', icon: ClipboardCheck },
   { key: 'eventos', label: 'Eventos', href: '/eventos', icon: CalendarDays },
+  { key: 'relatorios', label: 'Relatórios', href: '/relatorios', icon: FileText },
 ];
 
 function PortalLayout({ active, children, contentClassName = '' }) {
@@ -188,7 +190,7 @@ function PortalLayout({ active, children, contentClassName = '' }) {
             </div>
             <nav className="portal-sidebar-nav">
               {navigationItems
-                .filter(({ href }) => !isAssistenteSocial(user) || ['/', '/gestante', '/triagem', '/kits', '/fila-prioridade', '/eventos'].includes(href))
+                .filter(({ href }) => !isAssistenteSocial(user) || ['/', '/gestante', '/triagem', '/kits', '/fila-prioridade', '/eventos', '/relatorios'].includes(href))
                 .map(({ key, label, href, icon: Icon }) => (
                   <Link
                     aria-current={active === key ? 'page' : undefined}
