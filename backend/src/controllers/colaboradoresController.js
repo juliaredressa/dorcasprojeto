@@ -214,7 +214,7 @@ exports.cadastrar = (req, res) => {
 };
 
 
-exports.editar = (req, res) => {
+exports.editar = async (req, res) => {
 
     const { id } = req.params;
 
@@ -232,68 +232,54 @@ exports.editar = (req, res) => {
     if (!nome || !cpf || !cargo || !matricula || !data_admissao) {
         return res.status(400).json({ erro: 'Preencha os campos obrigatórios' });
     }
-    const sqlPessoa = `
-        UPDATE pessoa
-        SET nome = ?,
-            cpf = ?,
-            telefone = ?,
-            email = ?,
-            endereco = ?
-        WHERE id_pessoa = ?
-    `;
-
-    db.query(
-        sqlPessoa,
-        [
-            nome,
-            cpf,
-            telefone,
-            email,
-            endereco,
-            id
-        ],
-        err => {
-
-            if (err) {
-                return res.status(400).json({
-                    erro: 'Erro ao atualizar pessoa',
-                    detalhe: err.message
-                });
-            }
-
-            const sqlFuncionario = `
-                UPDATE funcionario
-                SET cargo = ?,
-                    matricula = ?,
-                    data_admissao = ?
-                WHERE id_pessoa = ?
-            `;
-
-            db.query(
-                sqlFuncionario,
-                [
-                    cargo,
-                    matricula,
-                    data_admissao,
-                    id
-                ],
-                err => {
-
-                    if (err) {
-                        return res.status(400).json({
-                            erro: 'Erro ao atualizar colaborador'
-                        });
-                    }
-
-                    res.json({
-                        mensagem: 'Colaborador atualizado'
-                    });
-
-                }
-            );
-
+    let connection;
+    try {
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
+        const [pessoas] = await connection.query(
+            `SELECT p.email FROM pessoa p
+             INNER JOIN funcionario f ON f.id_pessoa = p.id_pessoa
+             WHERE p.id_pessoa = ? FOR UPDATE`,
+            [id]
+        );
+        if (!pessoas.length) {
+            await connection.rollback();
+            return res.status(404).json({ erro: 'Colaborador não encontrado.' });
         }
-    );
+        const normalizeEmail = (value) => typeof value === 'string' ? value.trim() : '';
+        if (normalizeEmail(email) !== normalizeEmail(pessoas[0].email)) {
+            const [users] = await connection.query('SELECT is_admin FROM usuario WHERE id_usuario = ?', [req.session.usuario.id_usuario]);
+            if (!users.length || !users[0].is_admin) {
+                await connection.rollback();
+                return res.status(403).json({ erro: 'Somente administradores podem alterar o e-mail do colaborador.' });
+            }
+        }
+        await connection.query(
+            'UPDATE pessoa SET nome = ?, cpf = ?, telefone = ?, email = ?, endereco = ? WHERE id_pessoa = ?',
+            [nome, cpf, telefone || null, email || null, endereco || null, id]
+        );
+        await connection.query(
+            'UPDATE funcionario SET cargo = ?, matricula = ?, data_admissao = ? WHERE id_pessoa = ?',
+            [cargo, matricula, data_admissao, id]
+        );
+        await connection.commit();
+        return res.json({ mensagem: 'Colaborador atualizado' });
+    } catch (erro) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Erro ao desfazer atualização de colaborador:', rollbackError.message);
+            }
+        }
+        console.error('Erro ao atualizar colaborador:', erro.message);
+        if (erro.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ erro: 'Já existe uma pessoa com este CPF ou matrícula.' });
+        }
+        return res.status(500).json({ erro: 'Erro ao atualizar colaborador.' });
+    } finally {
+        if (connection) connection.release();
+    }
 };
 
 

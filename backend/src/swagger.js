@@ -830,6 +830,49 @@ Object.assign(module.exports.paths, {
       }
     }
   },
+  '/api/login/recuperar-senha': {
+    post: {
+      tags: ['Autenticação'],
+      summary: 'Solicita recuperação de senha por e-mail',
+      description: 'A resposta não confirma se o login e o e-mail pertencem a uma conta.',
+      requestBody: {
+        required: true,
+        content: { 'application/json': { schema: {
+          type: 'object', required: ['login', 'email'],
+          properties: { login: { type: 'string', maxLength: 100 }, email: { type: 'string', format: 'email', maxLength: 150 } }
+        } } }
+      },
+      responses: {
+        202: jsonResponse('Solicitação recebida.', schemaRef('Resultado')),
+        400: responseRef('ErroRequisicao'),
+        429: { description: 'Limite de tentativas atingido.' },
+        503: { description: 'Recuperação temporariamente indisponível.' }
+      }
+    }
+  },
+  '/api/login/redefinir-senha': {
+    post: {
+      tags: ['Autenticação'],
+      summary: 'Redefine a senha usando o link de uso único',
+      requestBody: {
+        required: true,
+        content: { 'application/json': { schema: {
+          type: 'object', required: ['token', 'senha'],
+          properties: {
+            token: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+            senha: { type: 'string', format: 'password', minLength: 8, description: 'Máximo de 72 bytes UTF-8.' }
+          }
+        } } }
+      },
+      responses: {
+        200: jsonResponse('Senha redefinida.', schemaRef('Resultado')),
+        400: responseRef('ErroRequisicao'),
+        429: { description: 'Limite de tentativas atingido.' },
+        500: responseRef('ErroServidor'),
+        503: { description: 'Recuperação temporariamente indisponível.' }
+      }
+    }
+  },
   '/api/login/verificar': {
     get: {
       tags: ['Autenticação'],

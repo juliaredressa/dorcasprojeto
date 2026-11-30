@@ -7,6 +7,7 @@ import Products from './components/pages/products/Products';
 import Eventos from './components/pages/events/Eventos';
 import Relatorios from './components/pages/reports/Relatorios';
 import Access from './components/pages/auth/Access';
+import ResetPassword from './components/pages/auth/ResetPassword';
 import { API_BASE } from './api';
 import { canAccessPath } from './accessControl';
 
@@ -97,6 +98,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/acesso" element={<Access />} />
+        <Route path="/redefinir-senha" element={<ResetPassword />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/gestante" element={<Pregnants />} />
           <Route path="/produtos" element={<Products />} />

@@ -1,6 +1,8 @@
 const express = require("express");
 
 const router = express.Router();
+const { requireAuthentication } = require("../middleware/sessionAuthentication");
+const { solicitarRecuperacao, redefinirSenha } = require("../controllers/passwordRecoveryController");
 
 const {
     listarColaboradoresDisponiveis,
@@ -13,12 +15,14 @@ const {
 
 router.get("/colaboradores-disponiveis", listarColaboradoresDisponiveis);
 router.post("/cadastro", cadastrarUsuario);
+router.post("/recuperar-senha", solicitarRecuperacao);
+router.post("/redefinir-senha", redefinirSenha);
 router.post("/", login);
 
-router.get("/verificar", verificarLogin);
+router.get("/verificar", requireAuthentication, verificarLogin);
 
 router.post("/logout", logout);
 
-router.put("/alterar-senha", alterarSenha);
+router.put("/alterar-senha", requireAuthentication, alterarSenha);
 
 module.exports = router;

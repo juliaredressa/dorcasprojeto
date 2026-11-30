@@ -14,7 +14,9 @@ async function request(path, options) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.mensagem || 'Não foi possível concluir a operação.');
+    const error = new Error(data.mensagem || 'Não foi possível concluir a operação.');
+    error.status = response.status;
+    throw error;
   }
   return data;
 }
@@ -33,6 +35,7 @@ function Access() {
   const [availableEmployees, setAvailableEmployees] = useState([]);
   const [registering, setRegistering] = useState(false);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
+  const [recovery, setRecovery] = useState({ login: '', email: '' });
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
@@ -45,7 +48,7 @@ function Access() {
         if (active && data.logado) setUser(data.usuario);
       })
       .catch((requestError) => {
-        if (requestError.message !== 'Usuário não está logado.') {
+        if (requestError.status !== 401) {
           if (active) setError(requestError.message);
         }
       })
@@ -133,6 +136,25 @@ function Access() {
     setMessage('');
   }
 
+  async function recoverPassword(event) {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setSaving(true);
+    try {
+      const data = await request('/recuperar-senha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(recovery),
+      });
+      setMessage(data.mensagem);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <PortalLayout active="acesso" contentClassName="management-content access-content">
       <section className="management-heading">
@@ -158,20 +180,31 @@ function Access() {
           <div className="management-panel-heading">
             <div className="management-panel-title">
               <span className="management-panel-icon"><KeyRound size={20} /></span>
-              <div><h2>Recuperar senha</h2><p>Redefinição feita pelo administrador do sistema.</p></div>
+              <div><h2>Recuperar senha</h2><p>Informe seu login e o e-mail cadastrado na sua ficha de colaborador.</p></div>
             </div>
           </div>
-          <div className="access-recovery-message">
-            <p>
-              Para proteger sua conta, a senha não pode ser redefinida automaticamente.
-              Entre em contato com o administrador Dorcas para solicitar a redefinição.
-            </p>
-          </div>
-          <div className="management-actions">
-            <button className="management-button management-button--secondary" onClick={showLogin} type="button">
-              Voltar ao login
-            </button>
-          </div>
+          <form className="access-form" onSubmit={recoverPassword}>
+            <div className="management-form-grid access-form-grid">
+              <label className="management-field" htmlFor="recovery-login">
+                Login
+                <input id="recovery-login" autoComplete="username" maxLength="100" required
+                  value={recovery.login} onChange={(event) => setRecovery((current) => ({ ...current, login: event.target.value }))} />
+              </label>
+              <label className="management-field" htmlFor="recovery-email">
+                E-mail do colaborador
+                <input id="recovery-email" type="email" autoComplete="email" maxLength="150" required
+                  value={recovery.email} onChange={(event) => setRecovery((current) => ({ ...current, email: event.target.value }))} />
+              </label>
+            </div>
+            <div className="management-actions">
+              <button className="management-button management-button--primary" disabled={saving} type="submit">
+                {saving ? 'Enviando...' : 'Solicitar recuperação'}
+              </button>
+              <button className="management-button management-button--secondary" disabled={saving} onClick={showLogin} type="button">
+                Voltar ao login
+              </button>
+            </div>
+          </form>
         </section>
       ) : registering ? (
         <section className="management-panel">

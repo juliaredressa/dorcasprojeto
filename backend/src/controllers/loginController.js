@@ -1,5 +1,6 @@
 const bcrypt = require("bcrypt");
 const pool = require("../databasePool");
+const { passwordFingerprint } = require("../middleware/sessionAuthentication");
 
 const listarColaboradoresDisponiveis = async (req, res) => {
     try {
@@ -177,6 +178,7 @@ const login = async (req, res) => {
             }
 
             req.session.usuario = dadosUsuario;
+            req.session.passwordFingerprint = passwordFingerprint(usuario.senha);
             req.session.save((erroSalvamento) => {
                 if (erroSalvamento) {
                     console.error(erroSalvamento);
@@ -303,17 +305,22 @@ const alterarSenha = async (req, res) => {
         const novaSenhaCriptografada =
             await bcrypt.hash(novaSenha, 10);
 
-        await pool.query(
+        const [resultado] = await pool.query(
             `
             UPDATE usuario
             SET senha = ?
-            WHERE id_usuario = ?
+            WHERE id_usuario = ? AND BINARY senha = BINARY ?
             `,
             [
                 novaSenhaCriptografada,
-                req.session.usuario.id_usuario
+                req.session.usuario.id_usuario,
+                usuarios[0].senha
             ]
         );
+        if (resultado.affectedRows !== 1) {
+            return res.status(409).json({ mensagem: "A senha foi alterada em outra sessão. Entre novamente." });
+        }
+        req.session.passwordFingerprint = passwordFingerprint(novaSenhaCriptografada);
 
         res.json({
             mensagem: "Senha alterada com sucesso."

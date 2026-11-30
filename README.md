@@ -3,9 +3,25 @@ Projeto Dorcas - Desenvolvido durante a disciplina de Projeto Integrador
 
 ## Recuperação de senha
 
-A opção **Esqueci minha senha** orienta a pessoa a solicitar ajuda ao administrador; o sistema não envia e-mail nem redefine senhas automaticamente.
+Na tela de acesso, **Esqueci minha senha** solicita o login e o e-mail cadastrado na ficha do colaborador. Quando os dados correspondem, um link de uso único válido por 30 minutos é enviado por e-mail. A redefinição encerra as sessões anteriores. Somente administradores podem alterar o e-mail de um colaborador; se não houver e-mail cadastrado ou ele estiver incorreto, procure o administrador.
 
-Para redefinir uma senha, o administrador deve abrir um terminal na pasta `backend` e executar:
+### Configuração
+
+1. Aplique `backend/password-recovery-schema.sql` no banco configurado no backend. O arquivo cria tabelas para links e limites de tentativas.
+2. Crie uma conta no [Resend](https://resend.com/), verifique o domínio de envio e gere uma chave de API. Para enviar aos colaboradores, o remetente deve pertencer ao domínio verificado.
+3. Configure no `.env` do backend, sem compartilhar ou versionar a chave:
+
+   - `SESSION_SECRET`: segredo aleatório e exclusivo para a instalação, com pelo menos 32 caracteres.
+   - `RESEND_API_KEY`: chave do Resend.
+   - `RECOVERY_EMAIL_FROM`: remetente do domínio verificado, por exemplo `Dorcas <contato@seudominio.com>`.
+   - `FRONTEND_URL`: origem pública do frontend, por exemplo `https://app.seudominio.com`, sem caminho nem barra extra. Para testes locais, pode ser `http://localhost:5173`.
+
+4. Reinicie o backend. Em produção, defina `NODE_ENV=production` e use HTTPS no frontend e na API. Configure `VITE_API_BASE` no build do frontend, por exemplo `https://api.seudominio.com/api`. O backend autoriza em CORS a origem de `FRONTEND_URL`; em desenvolvimento, também permite as origens locais. Use frontend e API no mesmo site (por exemplo, subdomínios do mesmo domínio) para o cookie de sessão `SameSite=Lax`.
+5. Antes de ativar a recuperação, o administrador deve conferir os e-mails existentes e garantir que cada colaborador tenha acesso ao endereço cadastrado. Faça um teste com uma conta e caixa de e-mail sob seu controle. As respostas de solicitação não confirmam se uma conta existe; falhas de envio são registradas no backend. O provedor precisa estar configurado e o backend ativo para o envio ocorrer.
+
+Os limites são compartilhados pelo banco (20 solicitações por IP e 5 por login a cada 15 minutos; 30 tentativas de redefinição por IP). Atrás de proxy reverso confiável, configure `TRUST_PROXY_HOPS` com a quantidade correta de proxies e impeça acesso direto ao backend; sem isso os limites podem ser compartilhados entre usuários ou o IP pode ser forjado. Em produção, cookies exigem HTTPS. Links e senhas não devem ser incluídos em logs, análises ou capturas de tela.
+
+Como alternativa administrativa, para redefinir uma senha abra um terminal na pasta `backend` e execute:
 
 ```powershell
 node src/scripts/resetUserPassword.js

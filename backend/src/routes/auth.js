@@ -1,6 +1,7 @@
 const express = require('express');
 
 const router = express.Router();
+const { requireAuthentication } = require("../middleware/sessionAuthentication");
 
 const {
     login,
@@ -10,8 +11,8 @@ const {
 } = require("../controllers/loginController");
 
 router.post("/login", login);
-router.get("/verificar", verificarLogin);
+router.get("/verificar", requireAuthentication, verificarLogin);
 router.post("/logout", logout);
-router.put("/senha", alterarSenha);
+router.put("/senha", requireAuthentication, alterarSenha);
 
 module.exports = router;

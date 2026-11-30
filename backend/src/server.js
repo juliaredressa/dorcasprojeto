@@ -21,21 +21,27 @@ const authRoutes = require("./routes/auth");
 const requireRoleAccess = require("./middleware/roleAccess");
 const eventosRoutes = require("./routes/eventosRoutes");
 const relatoriosRoutes = require("./routes/relatoriosRoutes");
+const { requireAuthentication } = require("./middleware/sessionAuthentication");
 
 const app = express();
 
-const requireAuthentication = (req, res, next) => {
-    if (!req.session?.usuario) {
-        return res.status(401).json({
-            mensagem: "Autenticação necessária para acessar este recurso."
-        });
+if (process.env.NODE_ENV === "production" && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
+    throw new Error("Em produção, SESSION_SECRET deve ter pelo menos 32 caracteres.");
+}
+if (process.env.TRUST_PROXY_HOPS) {
+    if (!/^[1-9]\d*$/.test(process.env.TRUST_PROXY_HOPS)) {
+        throw new Error("TRUST_PROXY_HOPS deve ser um inteiro positivo.");
     }
-    next();
-};
+    app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS));
+}
+const corsOrigins = process.env.NODE_ENV === "production"
+    ? []
+    : ["http://localhost:5173", "http://127.0.0.1:5173"];
+if (process.env.FRONTEND_URL) corsOrigins.push(new URL(process.env.FRONTEND_URL).origin);
 
 app.use(
     cors({
-        origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+        origin: corsOrigins,
         credentials: true
     })
 );
@@ -48,7 +54,8 @@ app.use(
         saveUninitialized: false,
         cookie: {
             httpOnly: true,
-            secure: false,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
             maxAge: 1000 * 60 * 60 * 8
         }
     })
