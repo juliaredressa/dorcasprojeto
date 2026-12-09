@@ -1,5 +1,5 @@
 const db = require('../db');
-const { cpfValido } = require('../utils/cpf');
+const { cpfValido, normalizarCpf } = require('../utils/cpf');
 const situacoesPermitidas = new Set(["ATIVA", "INATIVA", "ENCERRADA"]);
 const sexosBebePermitidos = new Set(["FEMININO", "MASCULINO", "AINDA_NAO_SEI", "NAO_INFORMADO"]);
 
@@ -131,7 +131,7 @@ const cadastrarGestante = async (req, res) => {
                 INSERT INTO pessoa (nome, cpf, telefone, endereco)
                 VALUES (?, ?, ?, ?)
                 `,
-            [nome.trim(), cpf.trim(), telefone?.trim() || null, endereco?.trim() || null]
+            [nome.trim(), normalizarCpf(cpf), telefone?.trim() || null, endereco?.trim() || null]
         );
 
         await conexao.query(
@@ -242,7 +242,7 @@ const atualizarGestante = async (req, res) => {
                 SET nome = ?, cpf = ?, telefone = ?, endereco = ?
                 WHERE id_pessoa = ?
                 `,
-            [nome.trim(), cpf.trim(), telefone?.trim() || null, endereco?.trim() || null, id]
+            [nome.trim(), normalizarCpf(cpf), telefone?.trim() || null, endereco?.trim() || null, id]
         );
 
         await conexao.query(

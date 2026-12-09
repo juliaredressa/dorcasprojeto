@@ -1,11 +1,32 @@
-ALTER TABLE gestante
-    ADD COLUMN IF NOT EXISTS sexo_bebe VARCHAR(20) NOT NULL DEFAULT 'NAO_INFORMADO';
+SET @dorcas_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'gestante' AND COLUMN_NAME = 'sexo_bebe'),
+    'DO 0',
+    'ALTER TABLE gestante ADD COLUMN sexo_bebe VARCHAR(20) NOT NULL DEFAULT ''NAO_INFORMADO'''
+);
+PREPARE dorcas_stmt FROM @dorcas_ddl;
+EXECUTE dorcas_stmt;
+DEALLOCATE PREPARE dorcas_stmt;
 
-ALTER TABLE doacao
-    ADD COLUMN IF NOT EXISTS id_evento INT NULL;
+SET @dorcas_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doacao' AND COLUMN_NAME = 'id_evento'),
+    'DO 0',
+    'ALTER TABLE doacao ADD COLUMN id_evento INT NULL'
+);
+PREPARE dorcas_stmt FROM @dorcas_ddl;
+EXECUTE dorcas_stmt;
+DEALLOCATE PREPARE dorcas_stmt;
 
-ALTER TABLE kit_maternidade
-    ADD COLUMN IF NOT EXISTS id_evento INT NULL;
+SET @dorcas_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kit_maternidade' AND COLUMN_NAME = 'id_evento'),
+    'DO 0',
+    'ALTER TABLE kit_maternidade ADD COLUMN id_evento INT NULL'
+);
+PREPARE dorcas_stmt FROM @dorcas_ddl;
+EXECUTE dorcas_stmt;
+DEALLOCATE PREPARE dorcas_stmt;
 
 CREATE TABLE IF NOT EXISTS evento (
     id_evento INT NOT NULL AUTO_INCREMENT,
@@ -49,12 +70,24 @@ CREATE TABLE IF NOT EXISTS evento_participante (
         ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-ALTER TABLE doacao
-    ADD CONSTRAINT fk_doacao_evento
-        FOREIGN KEY (id_evento) REFERENCES evento(id_evento)
-        ON DELETE SET NULL;
+SET @dorcas_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doacao' AND CONSTRAINT_NAME = 'fk_doacao_evento'),
+    'DO 0',
+    'ALTER TABLE doacao ADD CONSTRAINT fk_doacao_evento
+     FOREIGN KEY (id_evento) REFERENCES evento(id_evento) ON DELETE SET NULL'
+);
+PREPARE dorcas_stmt FROM @dorcas_ddl;
+EXECUTE dorcas_stmt;
+DEALLOCATE PREPARE dorcas_stmt;
 
-ALTER TABLE kit_maternidade
-    ADD CONSTRAINT fk_kit_evento
-        FOREIGN KEY (id_evento) REFERENCES evento(id_evento)
-        ON DELETE SET NULL;
+SET @dorcas_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kit_maternidade' AND CONSTRAINT_NAME = 'fk_kit_evento'),
+    'DO 0',
+    'ALTER TABLE kit_maternidade ADD CONSTRAINT fk_kit_evento
+     FOREIGN KEY (id_evento) REFERENCES evento(id_evento) ON DELETE SET NULL'
+);
+PREPARE dorcas_stmt FROM @dorcas_ddl;
+EXECUTE dorcas_stmt;
+DEALLOCATE PREPARE dorcas_stmt;

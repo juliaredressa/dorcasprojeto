@@ -50,7 +50,7 @@ test('cadastro e edição recusam CPF inválido sem acessar o banco', async () =
 test('CPF válido mantém fluxo de cadastro e edição, inclusive resposta 409 para duplicidade', async () => {
  for(const [acao,status] of [['cadastrarGestante',201],['atualizarGestante',200]]){
   gravacoes.length=0;const res=resposta();await controller[acao]({body,params:{id:'99'}},res);
-  assert.equal(res.statusCode,status);assert.ok(gravacoes.some(q=>q.valores.includes(body.cpf)));
+  assert.equal(res.statusCode,status);assert.ok(gravacoes.some(q=>q.valores.includes("52998224725")));
  }
  const original = conexao.query;
  const oldError = console.error;

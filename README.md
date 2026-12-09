@@ -1,6 +1,23 @@
 # dorcasprojeto
 Projeto Dorcas - Desenvolvido durante a disciplina de Projeto Integrador
 
+## Banco de dados
+
+Na instalação nova, execute `database.sql` e selecione o banco com `USE dorcas_gestao;`.
+Em um banco existente, selecione o banco já usado pelo backend e aplique os scripts abaixo
+sem reexecutar `database.sql`.
+
+- Rode `migrations/20261209_seed_product_categories.sql` para preencher as categorias
+  que ainda não existem. A lista é usada no cadastro de produtos.
+- Rode `migrations/20261209_unique_normalized_cpf.sql` para impedir que o mesmo CPF
+  seja cadastrado com e sem pontuação. Se a consulta listar IDs de fichas duplicadas,
+  revise essas fichas e seus vínculos antes de tentar novamente. O script não altera
+  nem exclui fichas antigas.
+- Rode `backend/eventos-schema.sql` para habilitar Eventos e os vínculos de eventos
+  com doações e kits. As etapas já aplicadas são ignoradas.
+- Para login, perfis, recuperação e solicitações, siga também as instruções dos
+  módulos abaixo. Use `backend/.env.example` como modelo para `backend/.env.local`.
+
 ## Solicitação de acesso
 
 Na tela de acesso, **Solicitar acesso** registra nome, CPF, e-mail, telefone opcional e login desejado. A conta não é criada imediatamente. Todos os administradores encontram as solicitações no perfil e na área **Solicitações de acesso**.
@@ -26,7 +43,7 @@ Na tela de acesso, **Esqueci minha senha** solicita o login e o e-mail cadastrad
    - `RECOVERY_EMAIL_FROM`: remetente do domínio verificado, por exemplo `Dorcas <contato@seudominio.com>`.
    - `FRONTEND_URL`: origem pública do frontend, por exemplo `https://app.seudominio.com`, sem caminho nem barra extra. Para testes locais, pode ser `http://localhost:5173`.
 
-   Como o `.env` existente é rastreado pelo Git, coloque segredos no arquivo local ignorado `backend/.env.local` ou em variáveis de ambiente do servidor, nunca no arquivo rastreado. Variáveis do processo têm precedência, seguidas de `.env.local` e `.env`.
+   Coloque segredos no arquivo local ignorado `backend/.env.local` ou em variáveis de ambiente do servidor, sem incluí-los no Git. Variáveis do processo têm precedência, seguidas de `.env.local` e `.env`.
 
 4. Reinicie o backend. Em produção, defina `NODE_ENV=production` e use HTTPS no frontend e na API. Configure `VITE_API_BASE` no build do frontend, por exemplo `https://api.seudominio.com/api`. O backend autoriza em CORS a origem de `FRONTEND_URL`; em desenvolvimento, também permite as origens locais. Use frontend e API no mesmo site (por exemplo, subdomínios do mesmo domínio) para o cookie de sessão `SameSite=Lax`.
 5. Antes de ativar a recuperação, o administrador deve conferir os e-mails existentes e garantir que cada colaborador tenha acesso ao endereço cadastrado. Faça um teste com uma conta e caixa de e-mail sob seu controle. As respostas de solicitação não confirmam se uma conta existe; falhas de envio são registradas no backend. O provedor precisa estar configurado e o backend ativo para o envio ocorrer.
@@ -57,4 +74,4 @@ Na área **Relatórios**, selecione partos próximos, estoque ou histórico de d
 
 ## Eventos
 
-Na primeira instalação/atualização, execute uma única vez `backend/eventos-schema.sql` no banco configurado no `.env`. A migração adiciona sexo do bebê ao cadastro de gestantes e cria as tabelas de eventos, palestras e participantes, além dos vínculos opcionais de eventos às doações e aos kits. A tela **Eventos** permite cadastrar encontros, associar palestras a colaboradores com cargo de psicólogo, registrar presença de gestantes e vincular kits entregues. Ao registrar participante, o sexo do bebê é mostrado a partir do cadastro da gestante. Administradores e Assistentes Sociais podem gerenciar eventos.
+Na primeira instalação/atualização, execute `backend/eventos-schema.sql` no banco configurado no `.env`. A migração adiciona sexo do bebê ao cadastro de gestantes e cria as tabelas de eventos, palestras e participantes, além dos vínculos opcionais de eventos às doações e aos kits. A tela **Eventos** permite cadastrar encontros, associar palestras a colaboradores com cargo de psicólogo, registrar presença de gestantes e vincular kits entregues. Ao registrar participante, o sexo do bebê é mostrado a partir do cadastro da gestante. Administradores e Assistentes Sociais podem gerenciar eventos.

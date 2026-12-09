@@ -1,10 +1,14 @@
+function normalizarCpf(valor) {
+  return typeof valor === "string" ? valor.replace(/[.\-\s]/g, "") : "";
+}
+
 function cpfValido(valor) {
   if (typeof valor !== "string") return false;
 
   const texto = valor.trim();
   if (!/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(texto)) return false;
 
-  const digitos = texto.replace(/\D/g, "");
+  const digitos = normalizarCpf(texto);
   if (/^(\d)\1{10}$/.test(digitos)) return false;
 
   for (let tamanho = 9; tamanho <= 10; tamanho += 1) {
@@ -22,4 +26,4 @@ function cpfValido(valor) {
   return true;
 }
 
-module.exports = { cpfValido };
+module.exports = { cpfValido, normalizarCpf };

@@ -1,6 +1,6 @@
 const { createHmac, randomBytes, timingSafeEqual } = require("node:crypto");
 const bcrypt = require("bcrypt");
-const { cpfValido } = require("../utils/cpf");
+const { cpfValido, normalizarCpf } = require("../utils/cpf");
 const pool = require("../databasePool");
 const { getFrontendOrigin } = require("../services/emailService");
 const { limit } = require("../services/recoveryRateLimit");
@@ -12,10 +12,6 @@ const cargos = [
 
 function normalizedEmail(value) {
     return typeof value === "string" ? value.trim().toLowerCase() : "";
-}
-
-function normalizedCpf(value) {
-    return typeof value === "string" ? value.replace(/[.\-\s]/g, "") : "";
 }
 
 function activationToken(id, nonce) {
@@ -51,7 +47,7 @@ async function solicitarCadastro(req, res) {
         }
         const body = req.body || {};
         const nome = typeof body.nome === "string" ? body.nome.trim() : "";
-        const cpf = normalizedCpf(body.cpf);
+        const cpf = normalizarCpf(body.cpf);
         const email = normalizedEmail(body.email);
         const telefone = typeof body.telefone === "string" ? body.telefone.trim() : "";
         const login = typeof body.login === "string" ? body.login.trim() : "";
@@ -174,7 +170,7 @@ async function decidir(req, res) {
                      WHERE p.id_pessoa = ? FOR UPDATE`, [Number(id_funcionario)]
                 );
                 const person = people[0];
-                if (!person || normalizedCpf(person.cpf) !== request.cpf || normalizedEmail(person.email) !== request.email) {
+                if (!person || normalizarCpf(person.cpf) !== request.cpf || normalizedEmail(person.email) !== request.email) {
                     await connection.rollback();
                     return res.status(409).json({ mensagem: "CPF ou e-mail não correspondem ao cadastro do colaborador selecionado." });
                 }
@@ -290,7 +286,7 @@ async function ativar(req, res) {
              WHERE p.id_pessoa = ? FOR UPDATE`, [request.id_funcionario]
         );
         const person = people[0];
-        if (!person || normalizedCpf(person.cpf) !== request.cpf || normalizedEmail(person.email) !== request.email) {
+        if (!person || normalizarCpf(person.cpf) !== request.cpf || normalizedEmail(person.email) !== request.email) {
             await connection.rollback();
             return res.status(409).json({ mensagem: "Os dados do colaborador foram alterados. Procure um administrador." });
         }

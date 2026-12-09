@@ -1,4 +1,4 @@
-const { cpfValido } = require('../utils/cpf');
+const { cpfValido, normalizarCpf } = require('../utils/cpf');
 const db = require('../db');
 const pool = require('../databasePool');
 
@@ -135,17 +135,17 @@ exports.cadastrar = (req, res) => {
 
         connection.query(
             sqlPessoa,
-            [nome, cpf, telefone, email, endereco],
+            [nome, normalizarCpf(cpf), telefone, email, endereco],
             (err, result) => {
 
                 if (err) {
 
                     return connection.rollback(() => {
                         connection.release();
-                        res.status(400).json({
-                            erro: 'Erro ao cadastrar pessoa',
-                            detalhe: err.message
-                        });
+                        if (err.code === 'ER_DUP_ENTRY') {
+                            return res.status(409).json({ erro: 'Já existe uma pessoa cadastrada com este CPF.' });
+                        }
+                        return res.status(500).json({ erro: 'Erro ao cadastrar pessoa.' });
                     });
 
                 }
@@ -260,7 +260,7 @@ exports.editar = async (req, res) => {
         }
         await connection.query(
             'UPDATE pessoa SET nome = ?, cpf = ?, telefone = ?, email = ?, endereco = ? WHERE id_pessoa = ?',
-            [nome, cpf, telefone || null, email || null, endereco || null, id]
+            [nome, normalizarCpf(cpf), telefone || null, email || null, endereco || null, id]
         );
         await connection.query(
             'UPDATE funcionario SET cargo = ?, matricula = ?, data_admissao = ? WHERE id_pessoa = ?',

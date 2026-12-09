@@ -434,7 +434,7 @@ function Pregnants() {
                     <tr key={gestante.id_pessoa}>
                       <td>{gestante.nome}</td>
 
-                      <td>{gestante.cpf}</td>
+                      <td>{formatarCpf(gestante.cpf || "")}</td>
 
                       <td>{formatarData(gestante.dpp)}</td>
 

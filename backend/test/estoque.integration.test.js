@@ -87,6 +87,33 @@ after(async () => {
     }
 });
 
+test('categorias e eventos podem ser instalados novamente sem duplicar dados', async () => {
+    const root = path.resolve(__dirname, '../..');
+    const seed = fs.readFileSync(path.join(root, 'migrations/20261209_seed_product_categories.sql'), 'utf8');
+    await db.query(seed);
+    await db.query(seed);
+    await db.query(fs.readFileSync(path.join(root, 'backend/eventos-schema.sql'), 'utf8'));
+    const result = await api('/categorias');
+    assert.equal(result.status, 200);
+    const names = result.body.map(category => category.nome_categoria);
+    assert.equal(names.filter(name => name === 'Fraldas').length, 1);
+    assert.ok(names.includes('Teste'));
+    assert.equal((await api('/eventos')).status, 200);
+});
+
+test('banco recusa CPF duplicado mesmo quando o formato muda', async () => {
+    const cpf = '52998224725';
+    const [person] = await db.query('INSERT INTO pessoa (nome, cpf) VALUES (?, ?)', ['Pessoa teste', cpf]);
+    try {
+        await assert.rejects(
+            db.query('INSERT INTO pessoa (nome, cpf) VALUES (?, ?)', ['CPF duplicado', '529.982.247-25']),
+            { code: 'ER_DUP_ENTRY' }
+        );
+    } finally {
+        await db.query('DELETE FROM pessoa WHERE id_pessoa = ?', [person.insertId]);
+    }
+});
+
 test('doações incluem produto zerado e tamanho; kits continuam filtrando pelo saldo', async () => {
     const id = await product(0);
     const all = await api('/doacoes/itens-disponiveis?todos=true');
