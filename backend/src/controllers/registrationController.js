@@ -1,5 +1,6 @@
 const { createHmac, randomBytes, timingSafeEqual } = require("node:crypto");
 const bcrypt = require("bcrypt");
+const { cpfValido } = require("../utils/cpf");
 const pool = require("../databasePool");
 const { getFrontendOrigin } = require("../services/emailService");
 const { limit } = require("../services/recoveryRateLimit");
@@ -54,10 +55,10 @@ async function solicitarCadastro(req, res) {
         const email = normalizedEmail(body.email);
         const telefone = typeof body.telefone === "string" ? body.telefone.trim() : "";
         const login = typeof body.login === "string" ? body.login.trim() : "";
-        if (!nome || nome.length > 150 || !/^\d{11}$/.test(cpf) ||
+        if (!nome || nome.length > 150 || !cpfValido(body.cpf) ||
             email.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
             telefone.length > 20 || !login || login.length > 100 || /[\x00-\x1f\x7f]/.test(login)) {
-            return res.status(400).json({ mensagem: "Informe nome, CPF com 11 dígitos, e-mail válido e login." });
+            return res.status(400).json({ mensagem: "Informe nome, CPF válido, e-mail válido e login." });
         }
         const [existing] = await pool.query("SELECT id_usuario FROM usuario WHERE login = ?", [login]);
         if (existing.length) {

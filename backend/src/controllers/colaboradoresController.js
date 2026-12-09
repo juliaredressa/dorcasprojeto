@@ -1,3 +1,4 @@
+const { cpfValido } = require('../utils/cpf');
 const db = require('../db');
 const pool = require('../databasePool');
 
@@ -108,6 +109,8 @@ exports.cadastrar = (req, res) => {
             erro: 'Preencha os campos obrigatórios'
         });
     }
+
+    if (!cpfValido(cpf)) return res.status(400).json({ erro: "Informe um CPF válido." });
 
     db.getConnection((connectionError, connection) => {
         if (connectionError) {
@@ -232,6 +235,7 @@ exports.editar = async (req, res) => {
     if (!nome || !cpf || !cargo || !matricula || !data_admissao) {
         return res.status(400).json({ erro: 'Preencha os campos obrigatórios' });
     }
+    if (!cpfValido(cpf)) return res.status(400).json({ erro: 'Informe um CPF válido.' });
     let connection;
     try {
         connection = await pool.getConnection();

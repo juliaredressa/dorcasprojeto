@@ -1,3 +1,4 @@
+import { cpfValido } from '../../../utils/cpf';
 import { useEffect, useState } from 'react';
 import {
   ArrowDownToLine,
@@ -244,6 +245,12 @@ function ResourcePage({ config }) {
     setSaving(true);
     setError('');
     setMessage('');
+
+    if (config.apiPath === '/colaboradores' && !cpfValido(form.cpf)) {
+      setError('Informe um CPF válido.');
+      setSaving(false);
+      return;
+    }
 
     if (config.withItems && editingId === null && itemRows.some((item) => (
       !item.id_item || (config.itemQuantity !== false && (!item.quantidade || Number(item.quantidade) < 1))

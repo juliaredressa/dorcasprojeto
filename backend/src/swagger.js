@@ -896,13 +896,14 @@ Object.assign(module.exports.paths, {
   '/api/login/redefinir-senha': {
     post: {
       tags: ['Autenticação'],
-      summary: 'Redefine a senha usando o link de uso único',
+      summary: 'Redefine a senha usando o código de uso único',
       requestBody: {
         required: true,
         content: { 'application/json': { schema: {
-          type: 'object', required: ['token', 'senha'],
+          type: 'object', required: ['login', 'codigo', 'senha'],
           properties: {
-            token: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+            login: { type: 'string', maxLength: 100 },
+            codigo: { type: 'string', pattern: '^[0-9]{6}$' },
             senha: { type: 'string', format: 'password', minLength: 8, description: 'Máximo de 72 bytes UTF-8.' }
           }
         } } }

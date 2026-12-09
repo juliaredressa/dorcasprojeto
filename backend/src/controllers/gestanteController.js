@@ -1,4 +1,5 @@
 const db = require('../db');
+const { cpfValido } = require('../utils/cpf');
 const situacoesPermitidas = new Set(["ATIVA", "INATIVA", "ENCERRADA"]);
 const sexosBebePermitidos = new Set(["FEMININO", "MASCULINO", "AINDA_NAO_SEI", "NAO_INFORMADO"]);
 
@@ -89,16 +90,20 @@ const cadastrarGestante = async (req, res) => {
     } = req.body;
 
     if (
-        !nome?.trim() ||
-        !cpf?.trim() ||
+        typeof nome !== "string" || !nome.trim() ||
+        !cpfValido(cpf) ||
         !dpp ||
         grau_vulnerabilidade === undefined ||
         !data_cadastro ||
         !situacao
     ) {
         return res.status(400).json({
-            erro: "Nome, CPF e todos os dados da gestação são obrigatórios."
+            erro: "Informe nome, CPF válido e todos os dados obrigatórios da gestação."
         });
+    }
+
+    if (!situacoesPermitidas.has(situacao)) {
+        return res.status(400).json({ erro: "Selecione uma situação válida." });
     }
 
     const grauVulnerabilidade = Number(grau_vulnerabilidade);
@@ -184,16 +189,20 @@ const atualizarGestante = async (req, res) => {
     } = req.body;
 
     if (
-        !nome?.trim() ||
-        !cpf?.trim() ||
+        typeof nome !== "string" || !nome.trim() ||
+        !cpfValido(cpf) ||
         !dpp ||
         grau_vulnerabilidade === undefined ||
         !data_cadastro ||
         !situacao
     ) {
         return res.status(400).json({
-            erro: "Nome, CPF e todos os dados da gestação são obrigatórios."
+            erro: "Informe nome, CPF válido e todos os dados obrigatórios da gestação."
         });
+    }
+
+    if (!situacoesPermitidas.has(situacao)) {
+        return res.status(400).json({ erro: "Selecione uma situação válida." });
     }
 
     const grauVulnerabilidade = Number(grau_vulnerabilidade);

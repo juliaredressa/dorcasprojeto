@@ -3,6 +3,7 @@ import axios from "axios";
 import { Baby, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import PortalLayout from "../../layout/PortalLayout";
 import { API_BASE } from "../../../api";
+import { cpfValido } from "../../../utils/cpf";
 
 const formularioVazio = {
   nome: "",
@@ -94,8 +95,8 @@ function Pregnants() {
       return;
     }
 
-    if (!/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(formulario.cpf)) {
-      setErro("Informe um CPF com 11 dígitos.");
+    if (!cpfValido(formulario.cpf)) {
+      setErro("Informe um CPF válido.");
       return;
     }
 

@@ -1,3 +1,4 @@
+import { cpfValido } from '../../../utils/cpf';
 import { useEffect, useState } from 'react';
 import { KeyRound, UserPlus, UserRound } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -93,6 +94,10 @@ function Access() {
     event.preventDefault();
     setError('');
     setMessage('');
+    if (!cpfValido(registration.cpf)) {
+      setError('Informe um CPF válido.');
+      return;
+    }
     setSaving(true);
     try {
       const data = await request('/cadastro', {
@@ -129,7 +134,7 @@ function Access() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(recovery),
       });
-      setMessage(data.mensagem);
+      navigate('/redefinir-senha', { state: { login: recovery.login, message: data.mensagem } });
     } catch (requestError) {
       setError(requestError.message);
     } finally {

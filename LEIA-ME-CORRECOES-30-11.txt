@@ -1,0 +1,37 @@
+DORCAS — CORREÇÕES LOCAIS DE 30/11/2026
+Base: arquivo dorcasprojeto-main (2).zip enviado pelo usuário.
+
+ALTERAÇÕES
+- Validação dos dígitos verificadores do CPF no cadastro e edição de gestantes,
+  colaboradores e solicitações de acesso, no frontend e backend. CPFs fictícios
+  inválidos já existentes precisarão ser corrigidos ao editar; nada foi apagado.
+- Validação da situação de gestante no cadastro/edição.
+- Fila de prioridade: posição e IDs inteiros positivos; data válida; seleção
+  da gestante pelo nome na tela. O ordenamento continua manual.
+- npm test executa os testes de CPF, relatórios e fila com banco simulado.
+- Ajuste de CPFs sintéticos nos testes de integração que exigem CPF válido.
+
+INSTALAÇÃO LOCAL (WINDOWS)
+1. Extraia em nova pasta e abra no VS Code. Não apague a instalação anterior.
+2. Copie sua configuração local anterior de banco para backend/.env.local.
+   Se preferir, use backend/.env.example como referência. Não compartilhe senhas.
+   Confira DB_HOST, DB_USER, DB_PASSWORD, DB_NAME e FRONTEND_URL.
+   Para solicitações e recuperação, SESSION_SECRET deve ter pelo menos 32 caracteres;
+   configure o Resend conforme README.md para envio real de e-mail.
+3. Em backend: npm install; npm test.
+4. Faça backup do banco existente. Se ainda não aplicadas, execute os scripts
+   backend/password-recovery-schema.sql e backend/registration-schema.sql
+   nessa ordem, no schema correto. Não execute database.sql sobre o banco existente.
+5. Em backend: npm start. Em outro terminal, na pasta frontend: npm install;
+   npm run dev. Abra http://localhost:5173.
+
+VALIDAÇÃO E LIMITES
+13 testes de CPF, relatórios e fila aprovados com banco simulado.
+Sintaxe JavaScript do backend e dos testes verificada.
+O build do frontend não pôde ser concluído no ambiente Linux: as dependências
+nativas presentes no ZIP original foram instaladas para Windows. Reinstale no PC.
+Não houve teste com MySQL real, envio real de e-mails ou alteração remota no GitHub.
+Não foram alteradas as regras de permissões dos demais cargos, status/quantidades
+por kit, cálculo automático da prioridade nem recálculo após exclusão de triagem;
+essas regras precisam de confirmação antes de mudanças de comportamento.
+Este pacote não contém node_modules nem arquivos .env com credenciais.

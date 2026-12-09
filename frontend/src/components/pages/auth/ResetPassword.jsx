@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { KeyRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import PortalLayout from '../../layout/PortalLayout';
 import { API_BASE } from '../../../api';
 import './Access.css';
 
 function ResetPassword({ activation = false }) {
+  const { state } = useLocation();
+  const [login, setLogin] = useState(state?.login || '');
+  const [code, setCode] = useState('');
   const [token, setToken] = useState(() => window.location.hash.slice(1));
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -36,10 +39,11 @@ function ResetPassword({ activation = false }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(activation
           ? { id, token: activationToken, senha: password }
-          : { token, senha: password }),
+          : { login: login.trim(), codigo: code, senha: password }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.mensagem || 'Não foi possível redefinir a senha.');
+      setCode('');
       setToken('');
       setPassword('');
       setConfirmation('');
@@ -61,18 +65,31 @@ function ResetPassword({ activation = false }) {
         <div className="management-panel-heading">
           <div className="management-panel-title">
             <span className="management-panel-icon"><KeyRound size={20} /></span>
-            <div><h2>Nova senha</h2><p>O link recebido por e-mail é válido por {activation ? '48 horas' : '30 minutos'} e pode ser usado uma vez.</p></div>
+            <div><h2>Nova senha</h2><p>{activation ? 'O link de ativação vale por 48 horas.' : 'O código de uso único vale por 15 minutos.'}</p></div>
           </div>
         </div>
+        {!activation && !message && state?.message && <p role="status">{state.message}</p>}
         {message ? (
           <p className="management-notice management-notice--success" role="status">{message}</p>
-        ) : !(activation ? /^\d+\.[a-f0-9]{64}$/.test(token) : /^[a-f0-9]{64}$/.test(token)) ? (
+        ) : activation && !/^\d+\.[a-f0-9]{64}$/.test(token) ? (
           <p className="management-notice management-notice--error" role="alert">
-            {activation ? 'O link é inválido. Procure um administrador.' : 'O link é inválido. Solicite uma nova recuperação.'}
+            O link é inválido. Procure um administrador.
           </p>
         ) : (
           <form className="access-form" onSubmit={reset}>
             <div className="management-form-grid access-form-grid">
+              {!activation && <>
+                <label className="management-field" htmlFor="reset-login">
+                  Login
+                  <input id="reset-login" autoComplete="username" maxLength="100" required
+                    value={login} onChange={(event) => setLogin(event.target.value)} />
+                </label>
+                <label className="management-field" htmlFor="reset-code">
+                  Código recebido por e-mail
+                  <input id="reset-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required
+                    value={code} onChange={(event) => setCode(event.target.value)} />
+                </label>
+              </>}
               <label className="management-field" htmlFor="reset-password">
                 Nova senha
                 <input id="reset-password" type="password" autoComplete="new-password" minLength="8" required

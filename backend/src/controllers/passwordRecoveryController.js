@@ -1,12 +1,12 @@
-const { createHash, randomBytes } = require("node:crypto");
+const { createHash, createHmac, randomInt } = require("node:crypto");
 const bcrypt = require("bcrypt");
 const pool = require("../databasePool");
 const { passwordFingerprint } = require("../middleware/sessionAuthentication");
-const { getEmailConfig, getFrontendOrigin, sendEmail } = require("../services/emailService");
+const { getEmailConfig, sendEmail } = require("../services/emailService");
 const { limit } = require("../services/recoveryRateLimit");
 
-const genericMessage = "Se os dados corresponderem a uma conta, a solicitação será processada. Verifique seu e-mail e a caixa de spam; se não receber o link, procure o administrador.";
-const invalidLinkMessage = "O link é inválido ou expirou. Solicite uma nova recuperação.";
+const genericMessage = "Se os dados corresponderem a uma conta, a solicitação será processada. Verifique seu e-mail e a caixa de spam; se não receber o código, procure o administrador.";
+const invalidCodeMessage = "O código é inválido ou expirou. Solicite uma nova recuperação.";
 
 function hash(value) {
     return createHash("sha256").update(value).digest("hex");
@@ -16,29 +16,32 @@ function normalizedEmail(value) {
     return value.trim().toLowerCase();
 }
 
+function codeHash(userId, code) {
+    return createHmac("sha256", process.env.SESSION_SECRET)
+        .update(`password-reset:${userId}:${code}`)
+        .digest("hex");
+}
+
 function recoveryConfig() {
     const { SESSION_SECRET } = process.env;
     if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
         throw new Error("Configuração de recuperação de senha incompleta.");
     }
     getEmailConfig();
-    return { frontend: getFrontendOrigin() };
 }
 
-async function sendRecoveryEmail(config, email, token) {
-    const link = `${config.frontend}/redefinir-senha#${token}`;
+async function sendRecoveryEmail(email, code) {
     await sendEmail({
         to: email,
-        subject: "Recuperação de senha - Projeto Dorcas",
-        text: `Para redefinir sua senha, acesse o link abaixo. Ele é válido por 30 minutos e pode ser usado uma vez.\n\n${link}\n\nSe você não solicitou a recuperação, ignore este e-mail.`
+        subject: "Código de recuperação de senha - Projeto Dorcas",
+        text: `Seu código de recuperação é: ${code}\n\nDigite o código na tela do Dorcas. Ele vale por 15 minutos e pode ser usado uma vez.\n\nSe você não solicitou a recuperação, ignore este e-mail.`
     });
 }
 
 const solicitarRecuperacao = async (req, res) => {
     res.set("Cache-Control", "no-store");
-    let config;
     try {
-        config = recoveryConfig();
+        recoveryConfig();
     } catch (error) {
         console.error("Recuperação indisponível:", error.message);
         return res.status(503).json({ mensagem: "A recuperação de senha está indisponível. Procure o administrador." });
@@ -67,23 +70,25 @@ const solicitarRecuperacao = async (req, res) => {
         );
         if (users.length) {
             const user = users[0];
-            const token = randomBytes(32).toString("hex");
-            const tokenHash = hash(token);
+            const code = String(randomInt(1000000)).padStart(6, "0");
+            const tokenHash = codeHash(user.id_usuario, code);
             await pool.query("DELETE FROM password_reset_token WHERE expires_at <= NOW() LIMIT 50");
             await pool.query(
                 `INSERT INTO password_reset_token (token_hash, id_usuario, email_hash, password_hash, expires_at)
-                 VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))`,
+                 VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
+                 ON DUPLICATE KEY UPDATE email_hash = VALUES(email_hash),
+                     password_hash = VALUES(password_hash), expires_at = VALUES(expires_at)`,
                 [tokenHash, user.id_usuario, hash(email), passwordFingerprint(user.senha)]
             );
             setImmediate(async () => {
                 try {
-                    await sendRecoveryEmail(config, user.email.trim(), token);
+                    await sendRecoveryEmail(user.email.trim(), code);
                 } catch (error) {
                     console.error("Falha ao enviar e-mail de recuperação:", error.message);
                     try {
                         await pool.query("DELETE FROM password_reset_token WHERE token_hash = ?", [tokenHash]);
                     } catch (cleanupError) {
-                        console.error("Falha ao invalidar link não enviado:", cleanupError.message);
+                        console.error("Falha ao invalidar código não enviado:", cleanupError.message);
                     }
                 }
             });
@@ -105,14 +110,23 @@ const redefinirSenha = async (req, res) => {
         if (!(await limit(`reset-ip:${req.ip}`, 30))) {
             return res.status(429).json({ mensagem: "Muitas tentativas. Aguarde 15 minutos e tente novamente." });
         }
-        const { token, senha } = req.body || {};
-        if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
-            return res.status(400).json({ mensagem: invalidLinkMessage });
+        const { login, codigo, senha } = req.body || {};
+        if (typeof login !== "string" || !login.trim() || login.trim().length > 100 ||
+            typeof codigo !== "string" || !/^\d{6}$/.test(codigo)) {
+            return res.status(400).json({ mensagem: invalidCodeMessage });
         }
         if (typeof senha !== "string" || senha.length < 8 || Buffer.byteLength(senha, "utf8") > 72) {
             return res.status(400).json({ mensagem: "A senha deve ter pelo menos 8 caracteres e no máximo 72 bytes." });
         }
-        const newPassword = await bcrypt.hash(senha, 10);
+        const [accounts] = await pool.query("SELECT id_usuario FROM usuario WHERE login = ?", [login.trim()]);
+        const account = accounts[0];
+        const accountKey = account ? account.id_usuario : `unknown:${login.trim().toLowerCase()}`;
+        if (!(await limit(`reset-account:${accountKey}`, 5))) {
+            return res.status(429).json({ mensagem: "Muitas tentativas. Aguarde 15 minutos e tente novamente." });
+        }
+        if (!account) {
+            return res.status(400).json({ mensagem: invalidCodeMessage });
+        }
         connection = await pool.getConnection();
         await connection.beginTransaction();
         const [rows] = await connection.query(
@@ -122,14 +136,15 @@ const redefinirSenha = async (req, res) => {
              INNER JOIN pessoa p ON p.id_pessoa = u.id_funcionario
              WHERE t.token_hash = ? AND t.expires_at > NOW()
              FOR UPDATE`,
-            [hash(token)]
+            [codeHash(account.id_usuario, codigo)]
         );
         const row = rows[0];
         if (!row || !row.email || hash(normalizedEmail(row.email)) !== row.email_hash ||
             passwordFingerprint(row.senha) !== row.password_hash) {
             await connection.rollback();
-            return res.status(400).json({ mensagem: invalidLinkMessage });
+            return res.status(400).json({ mensagem: invalidCodeMessage });
         }
+        const newPassword = await bcrypt.hash(senha, 10);
         await connection.query("UPDATE usuario SET senha = ? WHERE id_usuario = ?", [newPassword, row.id_usuario]);
         await connection.query("DELETE FROM password_reset_token WHERE id_usuario = ?", [row.id_usuario]);
         await connection.commit();
