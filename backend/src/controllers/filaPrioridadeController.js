@@ -1,5 +1,16 @@
 const db = require("../database");
 
+function inteiroPositivo(valor) {
+    return (typeof valor === 'number' || (typeof valor === 'string' && /^\d+$/.test(valor))) &&
+        Number.isInteger(Number(valor)) && Number(valor) >= 1 && Number(valor) <= 2147483647;
+}
+
+function dataValida(valor) {
+    if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+    const data = new Date(`${valor}T00:00:00Z`);
+    return Number.isFinite(data.getTime()) && data.toISOString().slice(0, 10) === valor && valor >= '1000-01-01';
+}
+
 
 // LISTAR FILA DE PRIORIDADE
 const listarFila = (req, res) => {
@@ -79,12 +90,12 @@ const adicionarFila = (req, res) => {
 
 
     if (
-        !posicao_fila ||
-        !data_calculo ||
-        !id_gestante
+        !inteiroPositivo(posicao_fila) ||
+        !dataValida(data_calculo) ||
+        !inteiroPositivo(id_gestante)
     ) {
         return res.status(400).json({
-            erro: "Preencha todos os campos obrigatórios."
+            erro: "Informe posição e ID da gestante inteiros positivos e uma data válida."
         });
     }
 
@@ -159,9 +170,9 @@ const atualizarFila = (req, res) => {
     } = req.body;
 
 
-    if (!posicao_fila || !data_calculo) {
+    if (!inteiroPositivo(id) || !inteiroPositivo(posicao_fila) || !dataValida(data_calculo)) {
         return res.status(400).json({
-            erro: "Informe posição e data."
+            erro: "Informe ID e posição inteiros positivos e uma data válida."
         });
     }
 

@@ -119,7 +119,7 @@ export const moduleConfig = {
     fields: [
       { name: 'posicao_fila', label: 'Posição na fila', type: 'number', min: 1, required: true },
       { name: 'data_calculo', label: 'Data do cálculo', type: 'date', required: true },
-      { name: 'id_gestante', label: 'ID da gestante', type: 'number', min: 1, required: true },
+      { name: 'id_gestante', label: 'Gestante', type: 'resource-select', optionsApiPath: '/gestantes', optionValue: 'id_pessoa', optionLabel: 'nome', required: true },
     ],
     editFields: [
       { name: 'posicao_fila', label: 'Posição na fila', type: 'number', min: 1, required: true },

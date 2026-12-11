@@ -50,10 +50,10 @@ before(async () => {
     await db.query(fs.readFileSync(path.join(__dirname, "../password-recovery-schema.sql"), "utf8"));
     await db.query(fs.readFileSync(path.join(__dirname, "../registration-schema.sql"), "utf8"));
     await db.query(`INSERT INTO pessoa (id_pessoa,nome,cpf,email) VALUES
-        (1,'Admin teste','00000000001','admin@example.test'),
-        (2,'Colaborador teste','00000000002','equipe@example.test'),
-        (3,'Pessoa existente','00000000003','existente@example.test'),
-        (4,'Segundo admin','00000000004','admin2@example.test')`);
+        (1,'Admin teste','00000010073','admin@example.test'),
+        (2,'Colaborador teste','00000010154','equipe@example.test'),
+        (3,'Pessoa existente','00000010235','existente@example.test'),
+        (4,'Segundo admin','00000010316','admin2@example.test')`);
     await db.query(`INSERT INTO funcionario VALUES
         (1,'Administrador(a)','A1','2020-01-01'), (2,'Outro','E1','2020-01-01'),
         (3,'Assistente social','E2','2020-01-01'), (4,'Administrador(a)','A2','2020-01-01')`);
@@ -157,7 +157,7 @@ test("decisão concorrente, retry de e-mail e ativação de novo colaborador", a
 });
 
 test("vínculo existente exige CPF e e-mail correspondentes; rejeição é notificada", async () => {
-    const bad = { nome: "Pessoa existente", cpf: "00000000003", email: "outro@example.test", login: "existente" };
+    const bad = { nome: "Pessoa existente", cpf: "00000010235", email: "outro@example.test", login: "existente" };
     assert.equal((await api("/api/login/cadastro", bad)).status, 201);
     let rows = (await api("/api/solicitacoes-cadastro", undefined, adminCookie)).body;
     const badId = rows.find((row) => row.status === "PENDENTE").id_solicitacao;
@@ -186,7 +186,7 @@ test("vínculo existente exige CPF e e-mail correspondentes; rejeição é notif
 
 test("link expirado exige reenvio e administrador revogado perde acesso", async () => {
     assert.equal((await api("/api/login/cadastro", {
-        nome: "Pessoa expirada", cpf: "98765432100", email: "expirada@example.test", login: "expirada"
+        nome: "Pessoa expirada", cpf: "00000010405", email: "expirada@example.test", login: "expirada"
     })).status, 201);
     const list = (await api("/api/solicitacoes-cadastro", undefined, adminCookie)).body;
     const id = list.find((row) => row.status === "PENDENTE").id_solicitacao;
@@ -207,7 +207,7 @@ test("link expirado exige reenvio e administrador revogado perde acesso", async 
 
 test("notificações pendentes são retomadas ao iniciar o processador", async () => {
     assert.equal((await api("/api/login/cadastro", {
-        nome: "Pessoa pendente", cpf: "54321678900", email: "pendente@example.test", login: "pendente"
+        nome: "Pessoa pendente", cpf: "00000010588", email: "pendente@example.test", login: "pendente"
     })).status, 201);
     const list = (await api("/api/solicitacoes-cadastro", undefined, adminCookie)).body;
     const id = list.find((row) => row.status === "PENDENTE").id_solicitacao;

@@ -30,7 +30,13 @@ async function sendEmail({ to, subject, text, idempotencyKey }) {
         body: JSON.stringify({ from: config.from, to: [to], subject, text }),
         signal: AbortSignal.timeout(10000)
     });
-    if (!response.ok) throw new Error(`O serviço de e-mail retornou HTTP ${response.status}.`);
+    if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        const name = typeof error?.name === "string" && /^[a-z_]{1,64}$/.test(error.name)
+            ? ` (${error.name})`
+            : "";
+        throw new Error(`O serviço de e-mail retornou HTTP ${response.status}${name}.`);
+    }
 }
 
 module.exports = { getEmailConfig, getFrontendOrigin, sendEmail };

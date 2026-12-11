@@ -1,0 +1,8 @@
+ATIVIDADE 4 - DORCAS
+Alteração feita: somente frontend/src/components/pages/products/Products.jsx
+Foi acrescentada pesquisa pelo nome, sem distinguir maiúsculas/minúsculas.
+Cadastro, listagem, edição, exclusão, backend e banco não foram modificados.
+Arquivo backend/.env foi REMOVIDO do pacote por conter credenciais. Use seu .env local anterior.
+Pastas node_modules não foram incluídas; caso necessário execute npm install.
+Para testar: mantenha backend e frontend rodando; abra Produtos, digite parte de um nome e confira a filtragem.
+Não foi possível executar teste funcional com banco de dados neste ambiente.

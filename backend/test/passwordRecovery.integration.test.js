@@ -1,6 +1,6 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { createHash, randomBytes } = require("node:crypto");
+const { createHash, createHmac } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const mysql = require("mysql2/promise");
@@ -12,8 +12,11 @@ const database = `dorcas_recovery_test_${process.pid}_${Date.now()}`;
 const originalFetch = global.fetch;
 const sent = [];
 let admin, db, server, base, pool, failMail = false;
-let token, firstCookie, secondCookie;
+let codigo, firstCookie, secondCookie;
 const sha = (value) => createHash("sha256").update(value).digest("hex");
+
+const codeHash = (code) => createHmac("sha256", process.env.SESSION_SECRET).update(`password-reset:1:${code}`).digest("hex");
+const loginRecuperacao = "login-teste";
 
 async function request(route, body, cookie, method = "POST") {
     const response = await originalFetch(`${base}${route}`, {
@@ -56,8 +59,8 @@ before(async () => {
     `);
     await db.query(fs.readFileSync(path.join(__dirname, "../password-recovery-schema.sql"), "utf8"));
     await db.query(`INSERT INTO pessoa (id_pessoa, nome, email, cpf) VALUES
-        (1, 'Pessoa teste', 'pessoa@example.test', '00000000001'),
-        (2, 'Admin teste', 'admin@example.test', '00000000002')`);
+        (1, 'Pessoa teste', 'pessoa@example.test', '00000010073'),
+        (2, 'Admin teste', 'admin@example.test', '00000010154')`);
     await db.query(`INSERT INTO funcionario VALUES
         (1, 'Colaborador', 'TESTE', '2020-01-01'),
         (2, 'Administrador', 'ADMIN', '2020-01-01')`);
@@ -110,7 +113,7 @@ after(async () => {
     }
 });
 
-test("solicitação genérica envia link apenas para os dados correspondentes", async () => {
+test("solicitação genérica envia código apenas para os dados correspondentes", async () => {
     const key = process.env.RESEND_API_KEY;
     delete process.env.RESEND_API_KEY;
     assert.equal((await request("/api/login/recuperar-senha", { login: "login-teste", email: "pessoa@example.test" })).status, 503);
@@ -121,21 +124,21 @@ test("solicitação genérica envia link apenas para os dados correspondentes", 
     assert.deepEqual(unknown.body, matching.body);
     await waitFor(() => sent.length === 1);
     assert.deepEqual(sent[0].to, ["pessoa@example.test"]);
-    token = sent[0].text.match(/\/redefinir-senha#([a-f0-9]{64})/)[1];
+    codigo = sent[0].text.match(/Seu código de recuperação é: (\d{6})/)[1];
     const [rows] = await db.query("SELECT token_hash FROM password_reset_token");
-    assert.equal(rows[0].token_hash, sha(token));
-    assert.notEqual(rows[0].token_hash, token);
+    assert.equal(rows[0].token_hash, codeHash(codigo));
+    assert.notEqual(rows[0].token_hash, codigo);
 });
 
-test("link é usado uma vez e invalida todas as sessões anteriores", async () => {
+test("código é usado uma vez e invalida todas as sessões anteriores", async () => {
     const login = { login: "login-teste", senha: "senha-antiga-teste" };
     firstCookie = (await request("/api/login", login)).cookie;
     secondCookie = (await request("/api/login", login)).cookie;
     assert.equal((await request("/private", undefined, firstCookie)).status, 200);
-    assert.equal((await request("/api/login/redefinir-senha", { token, senha: "curta" })).status, 400);
+    assert.equal((await request("/api/login/redefinir-senha", { login: loginRecuperacao, codigo, senha: "curta" })).status, 400);
     const attempts = await Promise.all([
-        request("/api/login/redefinir-senha", { token, senha: "nova-senha-teste" }),
-        request("/api/login/redefinir-senha", { token, senha: "nova-senha-teste" })
+        request("/api/login/redefinir-senha", { login: loginRecuperacao, codigo, senha: "nova-senha-teste" }),
+        request("/api/login/redefinir-senha", { login: loginRecuperacao, codigo, senha: "nova-senha-teste" })
     ]);
     assert.deepEqual(attempts.map((result) => result.status).sort(), [200, 400]);
     assert.equal((await request("/api/login/verificar", undefined, firstCookie)).status, 401);
@@ -144,34 +147,34 @@ test("link é usado uma vez e invalida todas as sessões anteriores", async () =
     assert.equal((await request("/api/login", { login: login.login, senha: "nova-senha-teste" })).status, 200);
 });
 
-test("link expirado ou emitido antes da mudança de e-mail é recusado", async () => {
+test("código expirado ou emitido antes da mudança de e-mail é recusado", async () => {
     const [users] = await db.query("SELECT senha FROM usuario WHERE id_usuario = 1");
-    const expired = randomBytes(32).toString("hex");
-    const changed = randomBytes(32).toString("hex");
+    const expired = "000001";
+    const changed = "000002";
     await db.query(`INSERT INTO password_reset_token VALUES
         (?, 1, ?, ?, DATE_SUB(NOW(), INTERVAL 1 SECOND)),
         (?, 1, ?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))`,
-    [sha(expired), sha("pessoa@example.test"), sha(users[0].senha),
-        sha(changed), sha("pessoa@example.test"), sha(users[0].senha)]);
-    assert.equal((await request("/api/login/redefinir-senha", { token: expired, senha: "outra-senha-teste" })).status, 400);
+    [codeHash(expired), sha("pessoa@example.test"), sha(users[0].senha),
+        codeHash(changed), sha("pessoa@example.test"), sha(users[0].senha)]);
+    assert.equal((await request("/api/login/redefinir-senha", { login: loginRecuperacao, codigo: expired, senha: "outra-senha-teste" })).status, 400);
     await db.query("UPDATE pessoa SET email = 'novo@example.test' WHERE id_pessoa = 1");
-    assert.equal((await request("/api/login/redefinir-senha", { token: changed, senha: "outra-senha-teste" })).status, 400);
+    assert.equal((await request("/api/login/redefinir-senha", { login: loginRecuperacao, codigo: changed, senha: "outra-senha-teste" })).status, 400);
 });
 
-test("link anterior a outra alteração de senha é recusado", async () => {
+test("código anterior a outra alteração de senha é recusado", async () => {
     const [users] = await db.query("SELECT senha FROM usuario WHERE id_usuario = 1");
-    const oldToken = randomBytes(32).toString("hex");
+    const oldToken = "000003";
     await db.query(`INSERT INTO password_reset_token VALUES (?, 1, ?, ?, DATE_ADD(NOW(), INTERVAL 30 MINUTE))`,
-        [sha(oldToken), sha("novo@example.test"), sha(users[0].senha)]);
+        [codeHash(oldToken), sha("novo@example.test"), sha(users[0].senha)]);
     await db.query("UPDATE usuario SET senha = ? WHERE id_usuario = 1", [await bcrypt.hash("alterada-em-outro-lugar", 10)]);
-    assert.equal((await request("/api/login/redefinir-senha", { token: oldToken, senha: "outra-senha-teste" })).status, 400);
+    assert.equal((await request("/api/login/redefinir-senha", { login: loginRecuperacao, codigo: oldToken, senha: "outra-senha-teste" })).status, 400);
 });
 
 test("somente administrador ativo pode alterar e-mail do colaborador", async () => {
     const employee = await request("/api/login", { login: "login-teste", senha: "alterada-em-outro-lugar" });
     const adminLogin = await request("/api/login", { login: "admin-teste", senha: "senha-admin-teste" });
     const edit = {
-        nome: "Admin teste", cpf: "00000000002", email: "alterado@example.test",
+        nome: "Admin teste", cpf: "00000010154", email: "alterado@example.test",
         cargo: "Administrador", matricula: "ADMIN", data_admissao: "2020-01-01"
     };
     assert.equal((await request("/api/colaboradores/2", edit, employee.cookie, "PUT")).status, 403);
@@ -182,7 +185,7 @@ test("somente administrador ativo pode alterar e-mail do colaborador", async () 
     assert.equal((await request("/api/colaboradores/2", { ...edit, email: "outro@example.test" }, adminLogin.cookie, "PUT")).status, 403);
 });
 
-test("falha de envio invalida o link e fica registrada sem revelar a conta", async (t) => {
+test("falha de envio invalida o código e fica registrada sem revelar a conta", async (t) => {
     failMail = true;
     const log = t.mock.method(console, "error", () => {});
     const [before] = await db.query("SELECT COUNT(*) AS total FROM password_reset_token");

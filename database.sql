@@ -8,11 +8,14 @@ CREATE TABLE pessoa (
     id_pessoa INT NOT NULL AUTO_INCREMENT,
     nome VARCHAR(150) NOT NULL,
     cpf VARCHAR(14) NOT NULL,
+    cpf_normalizado VARCHAR(14) GENERATED ALWAYS AS
+        (REPLACE(REPLACE(REPLACE(cpf, '.', ''), '-', ''), ' ', '')) STORED,
     telefone VARCHAR(20),
     email VARCHAR(150),
     endereco VARCHAR(255),
     PRIMARY KEY (id_pessoa),
-    UNIQUE KEY uk_pessoa_cpf (cpf)
+    UNIQUE KEY uk_pessoa_cpf (cpf),
+    UNIQUE KEY uk_pessoa_cpf_normalizado (cpf_normalizado)
 ) ENGINE=InnoDB;
 
 CREATE TABLE gestante (
