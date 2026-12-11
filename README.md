@@ -1,5 +1,58 @@
-# dorcasprojeto
-Projeto Dorcas - Desenvolvido durante a disciplina de Projeto Integrador
+# Projeto Dorcas
+
+Sistema web de apoio à gestão de uma organização social que acolhe gestantes e famílias. O projeto foi desenvolvido pelo grupo como parte da disciplina de Projeto Integrador de Tecnologias.
+
+## Sobre o grupo
+
+Somos um grupo de estudantes que desenvolve soluções de tecnologia para apoiar a organização dos atendimentos e das atividades sociais do Projeto Dorcas.
+
+### Integrantes
+
+- **Julia Cristina Lima Redressa** — Registro Acadêmico (RA): 10482626135
+- **Guilherme de Matos Russo** — Registro Acadêmico (RA): 10482613585
+- **João Pedro de Oliveira Zafalon** — Registro Acadêmico (RA): 10482614448
+
+## Sobre o projeto
+
+O sistema centraliza informações e rotinas de atendimento, permitindo acompanhar gestantes, registrar triagens sociais, organizar filas de prioridade, colaboradores, doações e estoque. Também oferece recursos para montar kits maternidade, gerenciar eventos e consultar relatórios. O acesso às áreas é protegido por autenticação e permissões de usuário.
+
+## Organização do repositório
+
+```text
+.
+├── backend/
+│   ├── src/
+│   │   ├── controllers/       # Regras das operações da aplicação
+│   │   ├── middleware/        # Autenticação e controle de acesso
+│   │   ├── routes/            # Rotas da API
+│   │   ├── scripts/           # Scripts administrativos
+│   │   └── services/          # Serviços de negócio
+│   ├── test/                  # Testes de integração
+│   ├── *.sql                  # Esquemas e migrações do backend
+│   ├── .env.example           # Modelo de configuração local
+│   └── package.json
+├── frontend/
+│   ├── public/                # Arquivos públicos da interface
+│   ├── src/
+│   │   ├── components/        # Layout e páginas da aplicação
+│   │   ├── assets/            # Recursos visuais
+│   │   └── *.jsx              # Inicialização e configuração da interface
+│   └── package.json
+├── migrations/                # Migrações adicionais do banco de dados
+├── database.sql               # Estrutura inicial do banco de dados
+├── package-lock.json          # Arquivo de dependências versionado
+└── README.md                  # Documentação do projeto
+```
+
+### Principais funcionalidades
+
+- Cadastro e acompanhamento de gestantes e triagens sociais.
+- Organização da fila de prioridade.
+- Gestão de colaboradores, doações, produtos e movimentações de estoque.
+- Montagem e acompanhamento de kits maternidade.
+- Organização de eventos e palestras.
+- Emissão de relatórios de partos próximos, estoque e doações.
+- Autenticação, controle de permissões e solicitações de acesso.
 
 ## Solicitação de acesso
 
